@@ -1,0 +1,187 @@
+length 1420
+chunks paifang_start paifang_01 paifang_02 paifang_03 paifang_02 paifang_03 food_02 food_03 food_01 food_03 food_04 food_01 food_02 food_04 food_02 food_01 food_03 food_01 food_03 food_01 food_04 food_01 food_04 food_01 food_02 firecracker_01 firecracker_02 firecracker_03 firecracker_04 firecracker_01 firecracker_04 firecracker_02 firecracker_03 firecracker_04 firecracker_03 firecracker_02 firecracker_04 firecracker_03 firecracker_01 firecracker_02 dancer_02 dancer_03 dancer_01 dancer_02 dancer_04 dancer_02 dancer_03 dancer_02 dancer_04 dancer_03 dancer_04 dancer_01 dancer_03 dancer_01 dancer_02 temple_03 temple_04 temple_05 temple_02 temple_05 temple_04 temple_03 temple_06 temple_05 temple_03 temple_05 temple_06 temple_01 temple_05 plaza_01 plaza_01
+at 30 {"kind":"child","at":10,"lane":1,"variant":"a"}
+at 52 {"kind":"child","at":12,"lane":0,"variant":"b"}
+at 71 {"kind":"parent_child","at":11,"lane":2}
+at 92 {"kind":"child","at":12,"lane":0,"variant":"b"}
+at 111 {"kind":"parent_child","at":11,"lane":2}
+at 125 {"kind":"stall","at":5,"lane":1,"variant":"noodle"}
+at 134 {"kind":"child","at":14,"lane":0,"variant":"a"}
+at 134 {"kind":"stall","at":14,"lane":2,"variant":"baozi"}
+at 145 {"kind":"stall","at":5,"lane":2,"variant":"baozi"}
+at 154.5 {"kind":"parent_child","at":14.5,"lane":1}
+at 166 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 175 {"kind":"stall","at":15,"lane":2,"variant":"noodle"}
+at 185 {"kind":"stall","at":5,"lane":2,"variant":"baozi"}
+at 194.5 {"kind":"parent_child","at":14.5,"lane":1}
+at 208 {"kind":"stall","at":8,"lane":0,"variant":"noodle"}
+at 208 {"kind":"stall","at":8,"lane":1,"variant":"baozi"}
+at 226 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 235 {"kind":"stall","at":15,"lane":2,"variant":"noodle"}
+at 245 {"kind":"stall","at":5,"lane":1,"variant":"noodle"}
+at 254 {"kind":"child","at":14,"lane":0,"variant":"a"}
+at 254 {"kind":"stall","at":14,"lane":2,"variant":"baozi"}
+at 268 {"kind":"stall","at":8,"lane":0,"variant":"noodle"}
+at 268 {"kind":"stall","at":8,"lane":1,"variant":"baozi"}
+at 285 {"kind":"stall","at":5,"lane":1,"variant":"noodle"}
+at 294 {"kind":"child","at":14,"lane":0,"variant":"a"}
+at 294 {"kind":"stall","at":14,"lane":2,"variant":"baozi"}
+at 306 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 315 {"kind":"stall","at":15,"lane":2,"variant":"noodle"}
+at 325 {"kind":"stall","at":5,"lane":2,"variant":"baozi"}
+at 334.5 {"kind":"parent_child","at":14.5,"lane":1}
+at 346 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 355 {"kind":"stall","at":15,"lane":2,"variant":"noodle"}
+at 365 {"kind":"stall","at":5,"lane":2,"variant":"baozi"}
+at 374.5 {"kind":"parent_child","at":14.5,"lane":1}
+at 386 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 395 {"kind":"stall","at":15,"lane":2,"variant":"noodle"}
+at 408 {"kind":"stall","at":8,"lane":0,"variant":"noodle"}
+at 408 {"kind":"stall","at":8,"lane":1,"variant":"baozi"}
+at 426 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 435 {"kind":"stall","at":15,"lane":2,"variant":"noodle"}
+at 448 {"kind":"stall","at":8,"lane":0,"variant":"noodle"}
+at 448 {"kind":"stall","at":8,"lane":1,"variant":"baozi"}
+at 466 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 475 {"kind":"stall","at":15,"lane":2,"variant":"noodle"}
+at 485 {"kind":"stall","at":5,"lane":1,"variant":"noodle"}
+at 494 {"kind":"child","at":14,"lane":0,"variant":"a"}
+at 494 {"kind":"stall","at":14,"lane":2,"variant":"baozi"}
+at 510 {"kind":"firecracker","at":10,"lanes":[0,1],"warnS":0.8}
+at 525 {"kind":"child","at":5,"lane":2,"variant":"a"}
+at 534 {"kind":"firecracker","at":14,"lanes":[1,2],"warnS":0.8}
+at 545.5 {"kind":"firecracker","at":5.5,"lanes":[1,2],"warnS":0.8}
+at 554.5 {"kind":"parent_child","at":14.5,"lane":0}
+at 565 {"kind":"child","at":5,"lane":0,"variant":"a"}
+at 565 {"kind":"child","at":5,"lane":1,"variant":"b"}
+at 574 {"kind":"child","at":14,"lane":2,"variant":"a"}
+at 590 {"kind":"firecracker","at":10,"lanes":[0,1],"warnS":0.8}
+at 605 {"kind":"child","at":5,"lane":0,"variant":"a"}
+at 605 {"kind":"child","at":5,"lane":1,"variant":"b"}
+at 614 {"kind":"child","at":14,"lane":2,"variant":"a"}
+at 625 {"kind":"child","at":5,"lane":2,"variant":"a"}
+at 634 {"kind":"firecracker","at":14,"lanes":[1,2],"warnS":0.8}
+at 645.5 {"kind":"firecracker","at":5.5,"lanes":[1,2],"warnS":0.8}
+at 654.5 {"kind":"parent_child","at":14.5,"lane":0}
+at 665 {"kind":"child","at":5,"lane":0,"variant":"a"}
+at 665 {"kind":"child","at":5,"lane":1,"variant":"b"}
+at 674 {"kind":"child","at":14,"lane":2,"variant":"a"}
+at 685.5 {"kind":"firecracker","at":5.5,"lanes":[1,2],"warnS":0.8}
+at 694.5 {"kind":"parent_child","at":14.5,"lane":0}
+at 705 {"kind":"child","at":5,"lane":2,"variant":"a"}
+at 714 {"kind":"firecracker","at":14,"lanes":[1,2],"warnS":0.8}
+at 725 {"kind":"child","at":5,"lane":0,"variant":"a"}
+at 725 {"kind":"child","at":5,"lane":1,"variant":"b"}
+at 734 {"kind":"child","at":14,"lane":2,"variant":"a"}
+at 745.5 {"kind":"firecracker","at":5.5,"lanes":[1,2],"warnS":0.8}
+at 754.5 {"kind":"parent_child","at":14.5,"lane":0}
+at 770 {"kind":"firecracker","at":10,"lanes":[0,1],"warnS":0.8}
+at 785 {"kind":"child","at":5,"lane":2,"variant":"a"}
+at 794 {"kind":"firecracker","at":14,"lanes":[1,2],"warnS":0.8}
+at 804.5 {"kind":"child","at":4.5,"lane":0,"variant":"a"}
+at 814 {"kind":"dancer","at":14,"lane":2,"toLane":1,"warnS":0.6}
+at 826 {"kind":"dancer","at":6,"lane":0,"toLane":1,"warnS":0.6}
+at 835 {"kind":"parent_child","at":15,"lane":2}
+at 852 {"kind":"dancer","at":12,"lane":1,"toLane":0,"warnS":0.6}
+at 864.5 {"kind":"child","at":4.5,"lane":0,"variant":"a"}
+at 874 {"kind":"dancer","at":14,"lane":2,"toLane":1,"warnS":0.6}
+at 885 {"kind":"parent_child","at":5,"lane":0}
+at 885 {"kind":"parent_child","at":5,"lane":2}
+at 894 {"kind":"child","at":14,"lane":1,"variant":"a"}
+at 904.5 {"kind":"child","at":4.5,"lane":0,"variant":"a"}
+at 914 {"kind":"dancer","at":14,"lane":2,"toLane":1,"warnS":0.6}
+at 926 {"kind":"dancer","at":6,"lane":0,"toLane":1,"warnS":0.6}
+at 935 {"kind":"parent_child","at":15,"lane":2}
+at 944.5 {"kind":"child","at":4.5,"lane":0,"variant":"a"}
+at 954 {"kind":"dancer","at":14,"lane":2,"toLane":1,"warnS":0.6}
+at 965 {"kind":"parent_child","at":5,"lane":0}
+at 965 {"kind":"parent_child","at":5,"lane":2}
+at 974 {"kind":"child","at":14,"lane":1,"variant":"a"}
+at 986 {"kind":"dancer","at":6,"lane":0,"toLane":1,"warnS":0.6}
+at 995 {"kind":"parent_child","at":15,"lane":2}
+at 1005 {"kind":"parent_child","at":5,"lane":0}
+at 1005 {"kind":"parent_child","at":5,"lane":2}
+at 1014 {"kind":"child","at":14,"lane":1,"variant":"a"}
+at 1032 {"kind":"dancer","at":12,"lane":1,"toLane":0,"warnS":0.6}
+at 1046 {"kind":"dancer","at":6,"lane":0,"toLane":1,"warnS":0.6}
+at 1055 {"kind":"parent_child","at":15,"lane":2}
+at 1072 {"kind":"dancer","at":12,"lane":1,"toLane":0,"warnS":0.6}
+at 1084.5 {"kind":"child","at":4.5,"lane":0,"variant":"a"}
+at 1094 {"kind":"dancer","at":14,"lane":2,"toLane":1,"warnS":0.6}
+at 1110 {"kind":"lion","at":10,"pattern":["left","right","left","shake","right"],"lock":"right"}
+at 1126 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 1134 {"kind":"stall","at":14,"lane":2,"variant":"noodle"}
+at 1150 {"kind":"child","at":10,"lane":1,"variant":"a"}
+at 1174 {"kind":"lion","at":14,"pattern":["right","left","shake"],"lock":"right"}
+at 1190 {"kind":"child","at":10,"lane":1,"variant":"a"}
+at 1206 {"kind":"stall","at":6,"lane":0,"variant":"baozi"}
+at 1214 {"kind":"stall","at":14,"lane":2,"variant":"noodle"}
+at 1230 {"kind":"lion","at":10,"pattern":["left","right","left","shake","right"],"lock":"right"}
+at 1250 {"kind":"parent_child","at":10,"lane":2}
+at 1270 {"kind":"child","at":10,"lane":1,"variant":"a"}
+at 1290 {"kind":"lion","at":10,"pattern":["left","right","left","shake","right"],"lock":"right"}
+at 1310 {"kind":"child","at":10,"lane":1,"variant":"a"}
+at 1330 {"kind":"parent_child","at":10,"lane":2}
+at 1354 {"kind":"lion","at":14,"pattern":["left","right"],"lock":"left"}
+at 1370 {"kind":"child","at":10,"lane":1,"variant":"a"}
+dodge
+4536 {"type":"fuse_lit","obstacleId":47}
+4632 {"type":"blast","obstacleId":47}
+4728 {"type":"fuse_lit","obstacleId":49}
+4820 {"type":"fuse_lit","obstacleId":50}
+4824 {"type":"blast","obstacleId":49}
+4916 {"type":"blast","obstacleId":50}
+5176 {"type":"fuse_lit","obstacleId":55}
+5272 {"type":"blast","obstacleId":55}
+5528 {"type":"fuse_lit","obstacleId":60}
+5620 {"type":"fuse_lit","obstacleId":61}
+5624 {"type":"blast","obstacleId":60}
+5716 {"type":"blast","obstacleId":61}
+5940 {"type":"fuse_lit","obstacleId":66}
+6036 {"type":"blast","obstacleId":66}
+6168 {"type":"fuse_lit","obstacleId":69}
+6264 {"type":"blast","obstacleId":69}
+6420 {"type":"fuse_lit","obstacleId":73}
+6516 {"type":"blast","obstacleId":73}
+6616 {"type":"fuse_lit","obstacleId":75}
+6712 {"type":"blast","obstacleId":75}
+6808 {"type":"fuse_lit","obstacleId":77}
+6904 {"type":"blast","obstacleId":77}
+9000 {"type":"lion_step","obstacleId":108,"lanes":[0,1],"step":"left"}
+9072 {"type":"lion_step","obstacleId":108,"lanes":[1,2],"step":"right"}
+9144 {"type":"lion_step","obstacleId":108,"lanes":[0,1],"step":"left"}
+9216 {"type":"lion_step","obstacleId":108,"lanes":[0,1],"step":"shake"}
+9288 {"type":"lion_step","obstacleId":108,"lanes":[1,2],"step":"right"}
+9512 {"type":"lion_step","obstacleId":112,"lanes":[1,2],"step":"right"}
+9584 {"type":"lion_step","obstacleId":112,"lanes":[0,1],"step":"left"}
+9656 {"type":"lion_step","obstacleId":112,"lanes":[0,1],"step":"shake"}
+9728 {"type":"lion_step","obstacleId":112,"lanes":[1,2],"step":"right"}
+9800 {"type":"lion_step","obstacleId":112,"lanes":[0,1],"step":"left"}
+9872 {"type":"lion_step","obstacleId":112,"lanes":[1,2],"step":"right"}
+9960 {"type":"lion_step","obstacleId":116,"lanes":[0,1],"step":"left"}
+10032 {"type":"lion_step","obstacleId":116,"lanes":[1,2],"step":"right"}
+10104 {"type":"lion_step","obstacleId":116,"lanes":[0,1],"step":"left"}
+10176 {"type":"lion_step","obstacleId":116,"lanes":[0,1],"step":"shake"}
+10248 {"type":"lion_step","obstacleId":116,"lanes":[1,2],"step":"right"}
+10440 {"type":"lion_step","obstacleId":119,"lanes":[0,1],"step":"left"}
+10512 {"type":"lion_step","obstacleId":119,"lanes":[1,2],"step":"right"}
+10584 {"type":"lion_step","obstacleId":119,"lanes":[0,1],"step":"left"}
+10656 {"type":"lion_step","obstacleId":119,"lanes":[0,1],"step":"shake"}
+10728 {"type":"lion_step","obstacleId":119,"lanes":[1,2],"step":"right"}
+10952 {"type":"lion_step","obstacleId":122,"lanes":[0,1],"step":"left"}
+11024 {"type":"lion_step","obstacleId":122,"lanes":[1,2],"step":"right"}
+11096 {"type":"lion_step","obstacleId":122,"lanes":[0,1],"step":"left"}
+11168 {"type":"lion_step","obstacleId":122,"lanes":[1,2],"step":"right"}
+11240 {"type":"lion_step","obstacleId":122,"lanes":[0,1],"step":"left"}
+11960 {"type":"reach_temple","sticksLeft":3}
+11960 {"type":"fortune_draw","tier":3,"blessing":1}
+end {"step":11960,"time":99.66666666669205,"distance":1420,"routeLength":1420,"lane":2,"sticks":3,"status":"arrived"}
+crash
+346 {"type":"stick_snap","sticksLeft":2,"by":"child","obstacleId":0}
+346 {"type":"banner","key":"child"}
+594 {"type":"stick_snap","sticksLeft":1,"by":"child","obstacleId":1}
+594 {"type":"banner","key":"child"}
+802 {"type":"stick_snap","sticksLeft":0,"by":"parent_child","obstacleId":2}
+802 {"type":"fall","obstacleId":2}
+802 {"type":"fortune_draw","tier":0,"blessing":0}
+end {"step":802,"time":6.683333333333455,"distance":70.56021990740743,"routeLength":1420,"lane":2,"sticks":0,"status":"fallen"}
