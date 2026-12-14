@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+dist/
+docs/
+coverage/
+test-results/
+playwright-report/
+.vercel/
+.env
+.env.*
+*.log
+__pycache__/
+*.blend1
