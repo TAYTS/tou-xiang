@@ -1,0 +1,9 @@
+dist
+node_modules
+coverage
+package-lock.json
+src/sim/__golden__
+PLAN.html
+docs
+public/assets
+tools/blender
