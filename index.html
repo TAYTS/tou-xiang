@@ -1,11 +1,64 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>头香 Tou Xiang</title>
-</head>
-<body>
-<p>头香 Tou Xiang</p>
-</body>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1b2140" />
+    <title>头香 Tou Xiang</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #1b2140;
+        touch-action: none;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      #game {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="ui">
+      <div class="warning" hidden></div>
+      <div class="hud" hidden>
+        <div class="sticks" role="img"><i></i><i></i><i></i></div>
+        <div class="progress"><b></b></div>
+      </div>
+      <div class="banner" role="status" hidden></div>
+      <div class="screen title">
+        <h1>头香</h1>
+        <p class="sub">TOU XIANG</p>
+        <p class="hint">点击开始 · Tap to start</p>
+      </div>
+      <div class="skip" hidden>点击跳过 · Tap to skip</div>
+      <div class="screen qian" hidden>
+        <div class="tube"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>签</b></div>
+        <p>求签中…</p>
+      </div>
+      <div class="screen result" hidden>
+        <h2></h2>
+        <div class="card">
+          <p class="tier"></p>
+          <p class="blessing"></p>
+        </div>
+        <button type="button" class="retry">再来一次 · Retry</button>
+      </div>
+      <div class="screen paused" hidden>点击继续 · Tap to resume</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>
