@@ -116,7 +116,7 @@ export function createUi(root: HTMLElement, onRetry: () => void): Ui {
       heading.hidden = fell;
       tierLabel.textContent = FORTUNES[draw.tier].label;
       blessing.hidden = draw.tier === 0;
-      blessing.textContent = draw.tier === 0 ? '' : blessingText(draw.tier, draw.blessing);
+      blessing.textContent = draw.tier === 0 ? '' : blessingText(draw.tier, draw.pick);
       banner.hidden = true;
       warning.hidden = true;
       hud.hidden = true;

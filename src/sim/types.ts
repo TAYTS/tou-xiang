@@ -57,7 +57,7 @@ export type BannerKey =
 export type SimEvent =
   | { type: 'stick_snap'; sticksLeft: 0 | 1 | 2; by: ObstacleKind; obstacleId: number }
   | { type: 'fall'; obstacleId: number }
-  | { type: 'banner'; key: BannerKey } // text lives in src/proverbs.ts
+  | { type: 'banner'; key: BannerKey } // text lives in src/ui/proverbs.ts
   | {
       type: 'lion_step';
       obstacleId: number;
@@ -67,8 +67,9 @@ export type SimEvent =
   | { type: 'fuse_lit'; obstacleId: number }
   | { type: 'blast'; obstacleId: number }
   | { type: 'reach_temple'; sticksLeft: 1 | 2 | 3 }
-  // `blessing` is 1-based for tiers 1-3. Tier 0 (a fall) has no blessing line: it is 0.
-  | { type: 'fortune_draw'; tier: 0 | 1 | 2 | 3; blessing: number };
+  // `pick` is a seeded number in [0, 1) that the UI uses to choose the blessing line.
+  // A fall (tier 0) has no blessing, so its pick is unused.
+  | { type: 'fortune_draw'; tier: 0 | 1 | 2 | 3; pick: number };
 
 export interface Sim {
   readonly state: FrameState;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createSim } from './step';
 import { crash, dodge, play } from './testBot';
-import { BLESSINGS_PER_TIER, SPEED_RAMP_S, START_SPEED, TOP_SPEED } from './tuning';
+import { SPEED_RAMP_S, START_SPEED, TOP_SPEED } from './tuning';
 import { STEP_DT, type SimEvent } from './types';
 
 const types = (log: SimEvent[]) => log.map((e) => e.type);
@@ -52,7 +52,7 @@ describe('hits', () => {
       const snap = log[i]!;
       expect(log[i + 1]).toEqual({ type: 'banner', key: snap.type === 'stick_snap' && snap.by });
     }
-    expect(log[6]).toMatchObject({ tier: 0, blessing: 0 });
+    expect(log[6]).toMatchObject({ type: 'fortune_draw', tier: 0 });
   });
 
   test.each(['child', 'parent_child', 'stall'] as const)(
@@ -92,15 +92,23 @@ test('same seeds and inputs give the same run', () => {
   expect(run()).toEqual(run());
 });
 
-test('the fortune seed changes the blessing, not the street', () => {
-  const blessings = new Set<number>();
+test('the fortune seed changes the pick, not the street', () => {
+  const pickOf = (fortuneSeed: number) => {
+    const sim = createSim(4, fortuneSeed);
+    const draw = play(sim, dodge).at(-1);
+    if (draw?.type !== 'fortune_draw') throw new Error('no fortune_draw');
+    return { pick: draw.pick, distance: sim.state.distance };
+  };
+  const picks = new Set<number>();
   const distances = new Set<number>();
   for (let fortuneSeed = 0; fortuneSeed < 30; fortuneSeed++) {
-    const sim = createSim(4, fortuneSeed);
-    const draw = play(sim, dodge).at(-1); // tier 3: a pool of several lines
-    if (draw?.type === 'fortune_draw') blessings.add(draw.blessing);
-    distances.add(sim.state.distance);
+    const { pick, distance } = pickOf(fortuneSeed);
+    expect(pick).toBeGreaterThanOrEqual(0);
+    expect(pick).toBeLessThan(1);
+    expect(pickOf(fortuneSeed).pick).toBe(pick);
+    picks.add(pick);
+    distances.add(distance);
   }
-  expect([...blessings].sort()).toEqual([1, 2, 3].slice(0, BLESSINGS_PER_TIER[3]));
+  expect(picks.size).toBe(30);
   expect(distances.size).toBe(1);
 });

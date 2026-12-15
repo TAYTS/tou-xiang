@@ -72,6 +72,3 @@ export const LIVE_BEHIND_M = 8;
 export const LIVE_AHEAD_M = 85; // past the fog, and past where a lion starts to sway at top speed
 
 // --- Fortune ---
-
-/** Blessing pool size for fortune tiers 0..3 (a fall has no blessing). Must match src/fortunes.ts (tested). */
-export const BLESSINGS_PER_TIER: readonly [number, number, number, number] = [0, 3, 3, 3];

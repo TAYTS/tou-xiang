@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
 import { blessingText, FORTUNES } from './fortunes';
-import { BLESSINGS_PER_TIER } from '../sim/tuning';
 
 test('tiers and blessings are the agreed ones', () => {
   expect(FORTUNES).toEqual({
@@ -11,14 +10,15 @@ test('tiers and blessings are the agreed ones', () => {
   });
 });
 
-test('the sim draws from pools of the same size', () => {
-  expect(BLESSINGS_PER_TIER).toEqual(
-    ([0, 1, 2, 3] as const).map((t) => FORTUNES[t].blessings.length),
-  );
-});
-
-test('blessing numbers are 1-based', () => {
-  expect(blessingText(3, 1)).toBe('心想事成');
-  expect(blessingText(1, 3)).toBe('知足常乐');
+test('a pick in [0, 1) chooses a line, edges included', () => {
+  expect(blessingText(3, 0)).toBe('心想事成');
+  expect(blessingText(3, 0.9999999)).toBe('鸿运当头');
+  expect(blessingText(2, 0)).toBe('万事如意');
+  expect(blessingText(2, 0.32)).toBe('万事如意');
+  expect(blessingText(2, 0.34)).toBe('年年有余');
+  expect(blessingText(2, 0.66)).toBe('年年有余');
+  expect(blessingText(2, 0.67)).toBe('步步高升');
   expect(() => blessingText(0, 0)).toThrow(RangeError);
+  expect(() => blessingText(3, 1)).toThrow(RangeError);
+  expect(() => blessingText(3, -0.1)).toThrow(RangeError);
 });

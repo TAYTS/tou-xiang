@@ -2,9 +2,9 @@
 
 import { createObstacles, findHit, type Obstacle } from './obstacles';
 import { createPlayer, hitPlayer, stepPlayer } from './player';
-import { createRng, randomInt } from './rng';
+import { createRng } from './rng';
 import { generateRoute } from './track';
-import { BLESSINGS_PER_TIER, SPEED_RAMP_S, START_SPEED, TOP_SPEED } from './tuning';
+import { SPEED_RAMP_S, START_SPEED, TOP_SPEED } from './tuning';
 import type { CreateSim, FrameState, Mutable, SimEvent } from './types';
 
 function speedAt(time: number): number {
@@ -30,8 +30,7 @@ export const createSim: CreateSim = (seed, fortuneSeed) => {
 
   function drawFortune(): void {
     const tier = player.sticks;
-    const blessing = tier === 0 ? 0 : 1 + randomInt(fortuneRng, BLESSINGS_PER_TIER[tier]);
-    events.push({ type: 'fortune_draw', tier, blessing });
+    events.push({ type: 'fortune_draw', tier, pick: fortuneRng() });
   }
 
   function hit(obstacle: Obstacle): void {

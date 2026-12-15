@@ -173,7 +173,7 @@ dodge
 11168 {"type":"lion_step","obstacleId":118,"lanes":[1,2],"step":"right"}
 11240 {"type":"lion_step","obstacleId":118,"lanes":[0,1],"step":"left"}
 11960 {"type":"reach_temple","sticksLeft":3}
-11960 {"type":"fortune_draw","tier":3,"blessing":3}
+11960 {"type":"fortune_draw","tier":3,"pick":0.9998110907617956}
 end {"step":11960,"time":99.66666666669205,"distance":1420,"routeLength":1420,"lane":1,"sticks":3,"status":"arrived"}
 crash
 369 {"type":"stick_snap","sticksLeft":2,"by":"child","obstacleId":0}
@@ -182,5 +182,5 @@ crash
 572 {"type":"banner","key":"child"}
 802 {"type":"stick_snap","sticksLeft":0,"by":"parent_child","obstacleId":2}
 802 {"type":"fall","obstacleId":2}
-802 {"type":"fortune_draw","tier":0,"blessing":0}
+802 {"type":"fortune_draw","tier":0,"pick":0.9998110907617956}
 end {"step":802,"time":6.683333333333455,"distance":70.56021990740743,"routeLength":1420,"lane":2,"sticks":0,"status":"fallen"}
