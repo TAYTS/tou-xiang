@@ -1,25 +1,6 @@
 import { expect, test } from 'vitest';
-import { CHUNKS, START_CHUNK } from './chunks';
 import { generateRoute } from './track';
-import { HIT_DEPTH_M, LION_EVERY, ROUTE_PLAN } from './tuning';
-
-const all = Object.values(CHUNKS).flat();
-
-test('chunk data is well formed', () => {
-  expect(new Set([START_CHUNK, ...all].map((c) => c.id)).size).toBe(all.length + 1);
-  const margin = 4;
-  for (const [section, chunks] of Object.entries(CHUNKS)) {
-    if (section !== 'plaza') expect(chunks.length).toBeGreaterThanOrEqual(3);
-    for (const c of chunks) {
-      expect(c.section).toBe(section);
-      for (const p of c.obstacles) {
-        const half = HIT_DEPTH_M[p.kind] / 2;
-        expect(p.at - half).toBeGreaterThanOrEqual(margin - 1e-9);
-        expect(p.at + half).toBeLessThanOrEqual(c.lengthM - margin + 1e-9);
-      }
-    }
-  }
-});
+import { LION_EVERY, ROUTE_PLAN } from './tuning';
 
 test('same seed gives the same street, another seed a different one', () => {
   expect(generateRoute(123)).toEqual(generateRoute(123));

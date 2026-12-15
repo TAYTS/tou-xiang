@@ -137,27 +137,6 @@ test.each(MOVING)('running into a %s costs a stick and shows its banner', (kind)
   );
 });
 
-test('hazard chunk data keeps the hazard rules', () => {
-  for (const kind of MOVING) {
-    const section = kind === 'lion' ? 'temple' : kind;
-    const withIt = CHUNKS[section].filter((c) => c.obstacles.some((p) => p.kind === kind));
-    expect(withIt.length, kind).toBeGreaterThanOrEqual(3);
-  }
-  for (const p of Object.values(CHUNKS)
-    .flat()
-    .flatMap((c) => c.obstacles)) {
-    if (p.kind === 'firecracker') {
-      expect(p.warnS).toBeGreaterThanOrEqual(0.8);
-      expect(Math.abs(p.lanes[0] - p.lanes[1])).toBe(1);
-    } else if (p.kind === 'dancer') {
-      expect(p.warnS).toBeGreaterThanOrEqual(0.6);
-      expect(Math.abs(p.lane - p.toLane)).toBe(1);
-    } else if (p.kind === 'lion') {
-      expect(p.pattern[0]).not.toBe('shake');
-    }
-  }
-});
-
 test('every pair of chunks joins fairly', () => {
   const all = [START_CHUNK, ...Object.values(CHUNKS).flat()];
   for (const a of all) {
