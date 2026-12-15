@@ -1,0 +1,168 @@
+// The game's phases (title -> running -> ending -> result), retry, and the wiring of the
+// sim to drawing and UI.
+
+import type { InputAction } from './input';
+import { createLoop } from './loop';
+import { ENDING_S, FALL_DELAY_S, laneX, SHAKE_S, SKIP_GUARD_S } from './render/config';
+import { createGameScene } from './render/scene';
+import { createSim } from './sim/step';
+import { STEP_DT, type FrameState, type Input, type Lane, type Sim } from './sim/types';
+import { createUi } from './ui/ui';
+
+// After an arrival: ending (temple) -> shake (签筒) -> result. After a fall: ending -> result.
+type Phase = 'title' | 'running' | 'ending' | 'shake' | 'result';
+
+const newSeed = () => Math.floor(Math.random() * 0x1_0000_0000);
+
+interface Game {
+  /** Builds the first street and starts the frames. */
+  start(): void;
+  onAction(action: InputAction): void;
+  /** Call when the window changes size. */
+  resize(): void;
+  /** The sim state of the current run. */
+  readonly state: FrameState;
+}
+
+export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game {
+  const gameScene = createGameScene(canvas);
+  const ui = createUi(uiRoot, retry);
+
+  let sim: Sim;
+  let phase: Phase = 'title';
+  let endingS = 0; // time since the run ended
+  const pending: Input[] = []; // lane changes waiting for a sim step
+  // Lane tween one step back, to smooth it the same way as the distance.
+  let prevLaneT = 1;
+  let fromLane: Lane = 1;
+
+  const loop = createLoop({
+    running: () => phase !== 'title',
+    // Nothing moves on the title and result screens.
+    canPause: () => phase !== 'title' && phase !== 'result',
+    step,
+    frame,
+    setPaused: (paused) => ui.setPaused(paused),
+  });
+
+  /** Builds a new street. It stands still until begin(). */
+  function newRun(): void {
+    const seed = newSeed();
+    sim = createSim(seed, newSeed());
+    if (import.meta.env.DEV) console.log('run', { seed });
+    loop.reset();
+    endingS = 0;
+    pending.length = 0;
+    prevLaneT = 1;
+    fromLane = sim.state.player.fromLane;
+    gameScene.reset();
+  }
+
+  function begin(): void {
+    phase = 'running';
+    ui.startRun();
+  }
+
+  function retry(): void {
+    if (phase !== 'result') return;
+    newRun();
+    begin();
+  }
+
+  function step(): void {
+    const { player } = sim.state;
+    const { lane, laneT } = player;
+    sim.step(pending.shift() ?? null, STEP_DT);
+    // A new change starts its tween from 0.
+    prevLaneT = player.lane === lane && player.fromLane === fromLane ? laneT : 0;
+    fromLane = player.fromLane;
+
+    if (import.meta.env.DEV) {
+      for (const event of sim.events) console.log(event.type, event);
+    }
+    ui.handle(sim.events);
+    gameScene.handle(sim.events, sim.state);
+    if (phase === 'running' && (player.status === 'fallen' || player.status === 'arrived')) {
+      phase = 'ending';
+      if (player.status === 'arrived') ui.showEnding();
+    }
+  }
+
+  function draw(frameS: number): void {
+    const { state } = sim;
+    const { player } = state;
+    const { alpha } = loop;
+    const z = state.prevDistance + (state.distance - state.prevDistance) * alpha;
+    const t = prevLaneT + (player.laneT - prevLaneT) * alpha;
+    const eased = t * t * (3 - 2 * t);
+    const from = laneX(player.fromLane);
+    const x = from + (laneX(player.lane) - from) * eased;
+    gameScene.render(state, x, z, frameS, endingS);
+  }
+
+  function frame(frameS: number): void {
+    // Keeps counting on the result screen, so the smoke goes on rising behind it.
+    if (phase !== 'title' && phase !== 'running') endingS += frameS;
+    draw(frameS);
+    ui.update(sim.state);
+    advanceEnding();
+  }
+
+  function advanceEnding(): void {
+    const { status } = sim.state.player;
+    if (status === 'arrived') {
+      if (phase === 'ending' && endingS >= ENDING_S) {
+        phase = 'shake';
+        ui.showShake();
+      } else if (phase === 'shake' && endingS >= ENDING_S + SHAKE_S) {
+        showResult();
+      }
+    } else if (phase === 'ending' && endingS >= FALL_DELAY_S) {
+      showResult();
+    }
+  }
+
+  function showResult(): void {
+    phase = 'result';
+    ui.showResult(sim.state.player.status);
+  }
+
+  function skipEnding(): void {
+    if (sim.state.player.status !== 'arrived' || endingS < SKIP_GUARD_S) return;
+    endingS = Math.max(endingS, ENDING_S + SHAKE_S); // the scene jumps to its last pose
+    showResult();
+  }
+
+  function resize(): void {
+    gameScene.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    if (loop.paused) draw(0); // resizing clears the canvas and no loop is running
+  }
+
+  return {
+    start() {
+      newRun();
+      resize();
+      loop.start();
+    },
+    onAction(action) {
+      const press = action === 'tap' || action === 'confirm';
+      if (loop.paused) {
+        if (press) loop.resume();
+      } else if (phase === 'title') {
+        // This runs inside the user's gesture: audio is to be unlocked here.
+        if (press) begin();
+      } else if (phase === 'result') {
+        // A tap retries only on the button (its click handler); Enter works anywhere.
+        if (action === 'confirm') retry();
+      } else if (phase === 'ending' || phase === 'shake') {
+        if (press) skipEnding();
+      } else if (phase === 'running' && !press) {
+        pending.push(action);
+      }
+    },
+    resize,
+    get state() {
+      return sim.state;
+    },
+  };
+}
