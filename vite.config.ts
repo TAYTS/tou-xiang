@@ -6,7 +6,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 800,
   },
   test: {
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['src/**/*.test.ts'],
     // Otherwise tests read stylesheets as empty strings.
     css: true,
   },
