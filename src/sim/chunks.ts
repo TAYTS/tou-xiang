@@ -1,8 +1,5 @@
-// Chunk data: the hand-made street pieces.
-//
-// Every hit zone here stays at least 4 m
-// (more than one lane change at top speed) from both ends. Any two chunks therefore join
-// with 8 m or more clear, enough for a two-lane move. fairness.test.ts checks it.
+// Chunk data: the hand-made street pieces. Any two pieces join with 8 m or more clear,
+// enough for a two-lane move, because each keeps its hit zones 4 m from both ends.
 
 import { DANCER_WARN_S, FIRECRACKER_WARN_S } from './tuning';
 import type { Lane } from './types';
@@ -58,24 +55,35 @@ const child = (at: number, lane: Lane, variant: 'a' | 'b' = 'a'): Placement => (
   lane,
   variant,
 });
+/** A parent and child. */
 const family = (at: number, lane: Lane): Placement => ({ kind: 'parent_child', at, lane });
+/** A stall. */
 const baozi = (at: number, lane: Lane): Placement => ({
   kind: 'stall',
   at,
   lane,
   variant: 'baozi',
 });
+/** A stall. */
 const noodle = (at: number, lane: Lane): Placement => ({
   kind: 'stall',
   at,
   lane,
   variant: 'noodle',
 });
+/**
+ * Covers two adjacent lanes and warns for at least 0.8 s (`warnS` can only lengthen the
+ * default).
+ */
 const firecracker = (
   at: number,
   lanes: readonly [Lane, Lane],
   warnS = FIRECRACKER_WARN_S,
 ): Placement => ({ kind: 'firecracker', at, lanes, warnS });
+/**
+ * Slides one lane, from `lane` to `toLane`, and warns for at least 0.6 s (pass a larger
+ * `warnS` to lengthen it).
+ */
 const dancer = (at: number, lane: Lane, toLane: Lane, warnS = DANCER_WARN_S): Placement => ({
   kind: 'dancer',
   at,
@@ -83,6 +91,10 @@ const dancer = (at: number, lane: Lane, toLane: Lane, warnS = DANCER_WARN_S): Pl
   toLane,
   warnS,
 });
+/**
+ * The pattern does not start with 'shake', and the lion has its piece to itself.
+ * `lock` is the side it blocks once locked (left = lanes 0 and 1).
+ */
 const lion = (at: number, pattern: readonly LionStep[], lock: 'left' | 'right'): Placement => ({
   kind: 'lion',
   at,
@@ -90,6 +102,10 @@ const lion = (at: number, pattern: readonly LionStep[], lock: 'left' | 'right'):
   lock,
 });
 
+/**
+ * One 20 m piece of street. `at` is metres from the start of the piece. Every hit zone
+ * (`HIT_DEPTH_M`, centred on `at`) stays at least 4 m from both ends of the piece.
+ */
 function chunk(id: string, section: Section, obstacles: readonly Placement[]): Chunk {
   return { id, section, lengthM: 20, obstacles };
 }

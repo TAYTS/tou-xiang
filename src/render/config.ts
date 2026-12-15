@@ -18,7 +18,9 @@ export function laneX(lane: number): number {
 
 export const PIECE_LENGTH = 20;
 export const PIECE_COUNT = 6;
+/** Half the width of the road, metres. */
 export const ROAD_HALF_WIDTH = 2.4;
+/** Distance from the middle of the road to the shophouses, metres. */
 export const WALL_X = 3.4;
 
 export const SKY_COLOR = PALETTE.night_navy;
@@ -27,16 +29,23 @@ export const FOG_FAR = 62;
 
 // --- Camera ---
 
+/** Camera height above the ground, metres. */
 export const CAMERA_HEIGHT = 2.4;
+/** Camera distance behind the runner, metres. */
 export const CAMERA_BACK = 4;
+/** How far ahead of the runner the camera aims, metres. */
 export const CAMERA_LOOK_AHEAD = 6;
+/** Height the camera aims at, metres. */
 export const CAMERA_LOOK_HEIGHT = 0.8;
-/** How much of the player's sideways movement the camera follows. */
+/** Share of the runner's sideways movement the camera follows, 0 to 1. */
 export const CAMERA_FOLLOW_X = 0.6;
+/** How quickly the camera catches up sideways, per second; higher is quicker. */
 export const CAMERA_FOLLOW_RATE = 6;
-/** Horizontal field of view to keep on tall screens, and limits for the vertical one. */
+/** Side-to-side view angle to keep on tall screens, degrees. */
 export const CAMERA_HFOV = 55;
+/** Smallest up-down view angle, degrees. */
 export const CAMERA_MIN_VFOV = 60;
+/** Largest up-down view angle, degrees. */
 export const CAMERA_MAX_VFOV = 90;
 
 // --- Renderer ---
@@ -83,9 +92,9 @@ export const SMOKE_AT_S = PLACE_AT_S + PLACE_S;
 export const ENDING_S = 5.8;
 /** How long the 签筒 shakes before the card drops. */
 export const SHAKE_S = 1.2;
-/** Time from a fall to the result screen, so the fall can be seen. */
+/** Time from a fall to the result screen, so the fall can be seen, seconds. */
 export const FALL_DELAY_S = 1.2;
-/** A tap this soon after arriving was meant for the run, not to skip the ending. */
+/** A tap this soon after arriving does not skip the ending (it was meant for the run), seconds. */
 export const SKIP_GUARD_S = 0.5;
 
 // The walk, the sticks and the camera in the ending.

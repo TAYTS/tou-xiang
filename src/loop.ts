@@ -3,7 +3,7 @@
 
 import { STEP_DT } from './sim/types';
 
-/** Longest frame the game catches up on, so a stall cannot cause a huge jump. */
+/** Longest frame the game catches up on, seconds, so a stall cannot cause a huge jump. */
 const MAX_FRAME_S = 0.1;
 
 interface LoopHandlers {
