@@ -1,0 +1,168 @@
+// Tunable drawing constants and presentation timings. This is their only home; colours
+// are in palette.ts. Pool sizes stay next to their pools.
+
+import { PALETTE } from './palette';
+
+// --- Lanes and street ---
+
+/** Sideways distance between lane centres, metres. */
+export const LANE_WIDTH = 1.4;
+
+/**
+ * World x of a lane. The street runs along +Z (as the models do), so for a camera
+ * looking down +Z the left side of the screen is +X: lane 0 is at +x.
+ */
+export function laneX(lane: number): number {
+  return (1 - lane) * LANE_WIDTH;
+}
+
+export const PIECE_LENGTH = 20;
+export const PIECE_COUNT = 6;
+export const ROAD_HALF_WIDTH = 2.4;
+export const WALL_X = 3.4;
+
+export const SKY_COLOR = PALETTE.night_navy;
+export const FOG_NEAR = 16;
+export const FOG_FAR = 62;
+
+// --- Camera ---
+
+export const CAMERA_HEIGHT = 2.4;
+export const CAMERA_BACK = 4;
+export const CAMERA_LOOK_AHEAD = 6;
+export const CAMERA_LOOK_HEIGHT = 0.8;
+/** How much of the player's sideways movement the camera follows. */
+export const CAMERA_FOLLOW_X = 0.6;
+export const CAMERA_FOLLOW_RATE = 6;
+/** Horizontal field of view to keep on tall screens, and limits for the vertical one. */
+export const CAMERA_HFOV = 55;
+export const CAMERA_MIN_VFOV = 60;
+export const CAMERA_MAX_VFOV = 90;
+
+// --- Renderer ---
+
+export const MAX_PIXEL_RATIO = 2;
+export const SHADOW_MAP_SIZE = 1024;
+export const BLOOM_STRENGTH = 0.6;
+export const BLOOM_RADIUS = 0.4;
+export const BLOOM_THRESHOLD = 0.85;
+
+// --- Temple and ending ---
+
+// z values are metres past the end of the route (`routeLength`),
+// so nothing of the temple is on the street before the plaza ends.
+export const GATE_Z = 4;
+export const CENSER_Z = 9;
+/** Where the runner stops to bow, this far in front of the censer. */
+export const BOW_GAP = 1.5;
+/** Top of the sand in the censer, where the sticks stand. */
+export const SAND_Y = 0.92;
+export const STICK_LENGTH = 0.55;
+/** Brightness of the lanterns and stick tips; above 1 passes the bloom threshold. */
+export const TEMPLE_LANTERN_GLOW = 2;
+export const STICK_TIP_GLOW = 3;
+
+// Incense smoke over the censer. The loop repeats every INCENSE_PUFFS * INCENSE_EVERY_S.
+export const INCENSE_PUFFS = 20;
+export const INCENSE_EVERY_S = 0.16;
+export const INCENSE_LIFE_S = 2.4;
+export const INCENSE_RISE_SPEED = 0.6; // m/s
+export const INCENSE_SWAY = 0.1; // sideways drift, per second of age
+export const INCENSE_SIZE = 0.18;
+export const INCENSE_GROWTH = 0.3; // size gained per second
+export const INCENSE_OPACITY = 0.6; // at its thickest
+
+// Ending timeline, seconds since arrival.
+export const WALK_S = 2;
+export const BOW_S = 0.7; // one bow, three of them
+export const BOW_COUNT = 3;
+export const BOW_ANGLE = 0.8; // radians
+export const PLACE_AT_S = WALK_S + BOW_COUNT * BOW_S;
+export const PLACE_S = 0.6;
+export const SMOKE_AT_S = PLACE_AT_S + PLACE_S;
+export const ENDING_S = 5.8;
+/** How long the 签筒 shakes before the card drops. */
+export const SHAKE_S = 1.2;
+/** Time from a fall to the result screen, so the fall can be seen. */
+export const FALL_DELAY_S = 1.2;
+/** A tap this soon after arriving was meant for the run, not to skip the ending. */
+export const SKIP_GUARD_S = 0.5;
+
+// The walk, the sticks and the camera in the ending.
+export const WALK_STEPS_PER_S = 3;
+export const WALK_BOB = 0.08; // m
+export const HAND_HEIGHT = 0.75;
+export const HAND_REACH = 0.36;
+export const HAND_SPREAD = 0.3; // share of STICK_SPACING while the sticks are held
+export const STICK_SPACING = 0.17;
+export const STICK_GRIP = 0.15; // how far up a stick the hands hold it
+export const STICK_ARC = 0.45; // lift on the way into the censer
+export const STICK_SINK = 0.06; // depth into the sand
+/** Where the camera ends up: world x, height, and distance in front of the censer. */
+export const ENDING_CAMERA_X = 3.2;
+export const ENDING_CAMERA_Y = 2.3;
+export const ENDING_CAMERA_BACK = 2.8;
+export const ENDING_LOOK_HEIGHT = 1.1;
+export const ENDING_LOOK_BACK = 0.7; // in front of the censer
+
+// --- Actors ---
+
+export const PLAYER_HEIGHT = 1.1;
+export const PLAYER_RADIUS = 0.28;
+/** Flashes per second while invulnerable. */
+export const INVULNERABLE_FLASH_HZ = 5;
+/** Placeholder box per covered lane. Its length is the hit depth. */
+export const OBSTACLE_BOX = {
+  child: { width: 0.6, height: 0.8 },
+  parent_child: { width: 1.0, height: 1.3 },
+  stall: { width: 1.2, height: 1.5 },
+  dancer: { width: 0.7, height: 1.1 },
+} as const;
+/** How fast a lion hops to its new lane (per second). */
+export const LION_STEP_RATE = 18;
+export const LION_HOP_HEIGHT = 0.7;
+export const LION_SHAKE_RATE = 22; // radians of the shake's sine per second
+export const LION_SHAKE_ANGLE = 0.3; // radians
+export const BUBBLE_WIDTH = 1.9;
+export const BUBBLE_HEIGHT = 0.95;
+export const BUBBLE_Y = 2.1;
+
+// --- Effects ---
+
+export const FLASH_S = 0.18; // bright part of the blast
+export const FLASH_RADIUS = 0.2; // at the start
+export const FLASH_GROWTH = 0.35; // added over FLASH_S
+export const FLASH_Y = 0.4;
+export const FLASH_OPACITY = 0.45;
+export const FLASH_GLOW = 2;
+export const CRACKLE_S = 0.08; // time between small bursts while a firecracker blasts
+export const SMOKE_S = 0.9; // how long a burnt firecracker keeps puffing
+// Smoke starts with the blast: by the time the blast ends the player has gone past.
+export const BLAST_PUFFS = 6; // per lane, at once
+export const BLAST_SPARKS = 30; // per lane, at once
+export const BLAST_PAPER = 30;
+export const CRACKLE_SPARKS = 6; // per lane, every CRACKLE_S
+export const CRACKLE_PAPER = 2;
+/** Playback speed of the firecracker's sparks and paper; above 1 is quicker. */
+export const BLAST_FX_SPEED = 1.3;
+export const SMOKE_PUFF_LIFE_S = 0.9;
+export const SMOKE_PUFF_SIZE = 0.25;
+export const SMOKE_PUFF_SPREAD = 0.15; // m either side
+export const SMOKE_PUFF_DRIFT = 0.1; // m/s either side
+export const PUFF_OPACITY = 0.45;
+// Dust under a lion's step.
+export const DUST_PUFFS = 6; // per lane
+export const DUST_PUFF_LIFE_S = 0.6;
+export const DUST_PUFF_SIZE = 0.28;
+export const DUST_PUFF_SPREAD = 0.45;
+export const DUST_PUFF_DRIFT = 0.5;
+// Particle motion: fall (m/s², negative rises), size at the end of life, spin.
+export const SPARK_GRAVITY = 9;
+export const SPARK_END_SCALE = 0.4;
+export const SPARK_GLOW = 2.5; // above 1 passes the bloom threshold
+export const PALE_SPARK_GLOW = 2;
+export const PAPER_GRAVITY = 4;
+export const PAPER_END_SCALE = 1;
+export const PAPER_TUMBLE = 9;
+export const PUFF_GRAVITY = -0.3;
+export const PUFF_END_SCALE = 2.6;
