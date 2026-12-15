@@ -1,0 +1,338 @@
+/* The layer never takes pointer events, except its buttons: input.ts listens on window. */
+/* The 16-colour palette (render/palette.ts has the same),
+   then the colours only the UI uses. Every colour below comes from here. */
+:root {
+  --night-navy: #1b2140;
+  --lantern-red: #d8342b;
+  --deep-red: #8e1c17;
+  --gold: #f2b544;
+  --amber-light: #ff9a3c;
+  --jade: #3f9b7a;
+  --roof-slate: #4b4f57;
+  --stone-warm: #8a5a3a;
+  --stone-dark: #7a4a2e;
+  --wall-cream: #f3e6d3;
+  --wood-brown: #5c3a26;
+  --skin-light: #f5c9a0;
+  --skin-tan: #d9a06f;
+  --hair-black: #2a1c17;
+  --cloth-dark: #2f2a33;
+  --steam-white: #fdf8ef;
+
+  /* Outside the 16-colour palette. */
+  --black: #000;
+  --stump-grey: #6b625c;
+  --bamboo: #e3bf85;
+  --tube-shade: #6e1410;
+  --tube-red: #b8261f;
+  /* Channels, for see-through layers. */
+  --scrim-brown-rgb: 20 13 11;
+  --black-rgb: 0 0 0;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font-family:
+    system-ui,
+    -apple-system,
+    'PingFang SC',
+    'Noto Sans SC',
+    'Microsoft YaHei',
+    sans-serif;
+  color: var(--gold);
+  text-align: center;
+}
+#ui [hidden] {
+  display: none;
+}
+#ui h1,
+#ui h2,
+#ui p {
+  margin: 0;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+}
+.title {
+  background: rgb(var(--scrim-brown-rgb) / 0.6);
+}
+.title h1 {
+  font-size: clamp(72px, 24vw, 128px);
+  letter-spacing: 0.12em;
+  margin-right: -0.12em;
+  text-shadow: 4px 4px 0 var(--deep-red);
+}
+.title .sub {
+  letter-spacing: 0.5em;
+  margin-right: -0.5em;
+  color: var(--wall-cream);
+}
+.title .hint {
+  margin-top: 15vh;
+  font-size: 20px;
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+.hud {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* Joss sticks: red base, tan shaft, glowing tip. A lost stick is a grey stump. */
+.sticks {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 44px;
+}
+.sticks i {
+  position: relative;
+  width: 6px;
+  height: 40px;
+  border-radius: 2px;
+  background: linear-gradient(var(--skin-tan) 62%, var(--lantern-red) 62%);
+  box-shadow: 0 0 2px var(--black);
+}
+.sticks i::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber-light);
+  box-shadow: 0 0 8px 3px var(--amber-light);
+}
+.sticks i.lost {
+  height: 18px;
+  background: var(--stump-grey);
+}
+.sticks i.lost::before {
+  display: none;
+}
+.progress {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgb(var(--black-rgb) / 0.5);
+}
+.progress b {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.banner {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  padding: 14px 20px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  background: var(--deep-red);
+  font-size: clamp(22px, 7vw, 34px);
+  font-weight: 700;
+  line-height: 1.4;
+  /* No scaling: it would blur the text. */
+  transform: translateX(-50%);
+  animation: banner 2.4s ease-out forwards;
+}
+.banner span {
+  display: inline-block;
+}
+
+.warning {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 48px 16px var(--lantern-red);
+  animation: pulse 0.9s ease-in-out infinite;
+}
+
+.result {
+  background: rgb(var(--scrim-brown-rgb) / 0.75);
+}
+.result h2 {
+  font-size: clamp(56px, 18vw, 96px);
+  text-shadow: 3px 3px 0 var(--deep-red);
+}
+.card {
+  box-sizing: border-box;
+  width: min(100%, 320px);
+  padding: 28px 16px;
+  border: 3px solid var(--deep-red);
+  border-radius: 10px;
+  outline: 2px solid var(--gold);
+  background: var(--wall-cream);
+  color: var(--deep-red);
+}
+.card .tier {
+  font-size: 44px;
+  font-weight: 800;
+}
+.card .blessing {
+  margin-top: 16px;
+  font-size: clamp(24px, 8vw, 32px);
+  color: var(--hair-black);
+}
+.retry {
+  pointer-events: auto;
+  touch-action: none;
+  margin-top: 16px;
+  padding: 14px 32px;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  background: var(--lantern-red);
+  color: var(--steam-white);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  font-size: 16px;
+  color: var(--wall-cream);
+  text-shadow: 0 1px 3px var(--black);
+}
+
+/* 签筒: a bamboo cylinder with its sticks, shaken from the bottom. */
+.qian {
+  background: rgb(var(--scrim-brown-rgb) / 0.55);
+  font-size: 22px;
+  gap: 32px;
+}
+.tube {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 120px;
+  height: 230px;
+  transform-origin: 50% 90%;
+  animation: shake 0.14s ease-in-out infinite alternate;
+}
+.tube i {
+  width: 9px;
+  height: 200px;
+  margin: 0 2px;
+  border-radius: 3px;
+  background: linear-gradient(var(--lantern-red) 24px, var(--bamboo) 24px);
+  animation: rattle 0.19s ease-in-out infinite alternate;
+}
+.tube i:nth-child(odd) {
+  height: 215px;
+  animation-delay: -0.09s;
+}
+.tube i:nth-child(3n) {
+  height: 188px;
+  animation-delay: -0.05s;
+}
+.tube b {
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  height: 150px;
+  border: 3px solid var(--gold);
+  border-radius: 14px / 10px;
+  background: linear-gradient(90deg, var(--tube-shade), var(--tube-red) 40%, var(--tube-shade));
+  font-size: 56px;
+  line-height: 144px;
+}
+
+/* After an arrival the card drops in; the button follows, so a skip tap cannot hit it. */
+.result.arrived .card {
+  animation: drop 0.55s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
+}
+.result.arrived .retry {
+  animation: appear 0.2s 0.6s backwards;
+}
+
+.paused {
+  background: rgb(var(--black-rgb) / 0.55);
+  font-size: 24px;
+}
+#ui.is-paused * {
+  animation-play-state: paused;
+}
+
+@keyframes shake {
+  from {
+    rotate: -11deg;
+  }
+  to {
+    rotate: 11deg;
+  }
+}
+@keyframes rattle {
+  to {
+    translate: 0 -12px;
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -60vh;
+    rotate: -6deg;
+  }
+}
+@keyframes appear {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes banner {
+  0% {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  8%,
+  75% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
