@@ -1,14 +1,12 @@
-// Placeholder actors: boxes for obstacles (InstancedMeshes, so nothing is created while running),
-// the dancer's speech bubble and a capsule for the player. Reads sim state only.
+// Placeholder actors: boxes for obstacles (InstancedMeshes, so nothing is created while running)
+// and the dancer's speech bubble. Reads sim state only.
 
 import {
   BoxGeometry,
   CanvasTexture,
-  CapsuleGeometry,
   Group,
   InstancedMesh,
   Matrix4,
-  Mesh,
   MeshLambertMaterial,
   SRGBColorSpace,
   Sprite,
@@ -21,7 +19,6 @@ import {
   BUBBLE_HEIGHT,
   BUBBLE_WIDTH,
   BUBBLE_Y,
-  INVULNERABLE_FLASH_HZ,
   LANE_WIDTH,
   laneX,
   LION_HOP_HEIGHT,
@@ -29,8 +26,6 @@ import {
   LION_SHAKE_RATE,
   LION_STEP_RATE,
   OBSTACLE_BOX,
-  PLAYER_HEIGHT,
-  PLAYER_RADIUS,
 } from './config';
 import { css, PALETTE, PLACEHOLDER } from './palette';
 import { box } from './street';
@@ -129,10 +124,7 @@ function dancerX(o: ObstacleView): number {
 
 interface Actors {
   readonly group: Group;
-  /** Posed by update(); the ending poses it again after that. */
-  readonly player: Mesh;
-  /** `playerX` and `z` are already smoothed between sim steps. */
-  update(state: FrameState, playerX: number, z: number, dt: number): void;
+  update(state: FrameState, dt: number): void;
   reset(): void;
 }
 
@@ -200,17 +192,9 @@ export function createActors(): Actors {
     place(goldLion, x - LANE_WIDTH / 2, hop, o.distance, yaw);
   }
 
-  const player = new Mesh(
-    new CapsuleGeometry(PLAYER_RADIUS, PLAYER_HEIGHT - 2 * PLAYER_RADIUS, 4, 12),
-    new MeshLambertMaterial({ color: PLACEHOLDER.player_grey }),
-  );
-  player.castShadow = true;
-  group.add(player);
-
   return {
     group,
-    player,
-    update(state, playerX, z, dt) {
+    update(state, dt) {
       for (let i = 0; i < meshes.length; i++) meshes[i]!.count = 0;
 
       let bubbleCount = 0;
@@ -244,14 +228,6 @@ export function createActors(): Actors {
       }
       for (let i = 0; i < meshes.length; i++) meshes[i]!.instanceMatrix.needsUpdate = true;
       for (let i = bubbleCount; i < BUBBLES; i++) bubbles[i]!.visible = false;
-
-      const { status, invulnerableLeft } = state.player;
-      const fallen = status === 'fallen';
-      player.visible =
-        status !== 'invulnerable' ||
-        Math.floor(invulnerableLeft * INVULNERABLE_FLASH_HZ * 2) % 2 === 1;
-      player.rotation.x = fallen ? Math.PI / 2 : 0;
-      player.position.set(playerX, fallen ? PLAYER_RADIUS : PLAYER_HEIGHT / 2, z);
     },
     reset() {
       lionId.fill(-1);
