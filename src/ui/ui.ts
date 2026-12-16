@@ -20,6 +20,8 @@ interface Ui {
   showShake(): void;
   showResult(status: PlayerView['status']): void;
   setPaused(paused: boolean): void;
+  /** What the title's hint says: loading the models, ready to start, or the loading failed. */
+  setLoadState(state: 'loading' | 'ready' | 'failed'): void;
 }
 
 export function createUi(root: HTMLElement, onRetry: () => void): Ui {
@@ -41,6 +43,7 @@ export function createUi(root: HTMLElement, onRetry: () => void): Ui {
   const blessing = find('.blessing');
   const paused = find('.paused');
   const skip = find('.skip');
+  const hint = find('.title .hint');
   const qian = find('.qian');
   find('.retry').addEventListener('click', onRetry);
   banner.addEventListener('animationend', () => (banner.hidden = true));
@@ -128,6 +131,13 @@ export function createUi(root: HTMLElement, onRetry: () => void): Ui {
     setPaused(value) {
       paused.hidden = !value;
       root.classList.toggle('is-paused', value);
+    },
+    setLoadState(state) {
+      hint.textContent = {
+        loading: '加载中… · Loading…',
+        ready: '点击开始 · Tap to start',
+        failed: '加载失败，点击重试 · Tap to retry',
+      }[state];
     },
   };
 }
