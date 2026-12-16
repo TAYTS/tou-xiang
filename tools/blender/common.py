@@ -1,0 +1,412 @@
+"""Shared by every build script: arguments, palette, material, mesh building, export, pictures, checks."""
+
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
+
+FPS = 30
+OUT = Path(__file__).resolve().parent / "out"
+
+# The 16 palette colours in swatch order (left to right, top to bottom).
+PALETTE = [
+    ("night_navy", "1b2140"),
+    ("lantern_red", "d8342b"),
+    ("deep_red", "8e1c17"),
+    ("gold", "f2b544"),
+    ("amber_light", "ff9a3c"),
+    ("jade", "3f9b7a"),
+    ("roof_slate", "4b4f57"),
+    ("stone_warm", "8a5a3a"),
+    ("stone_dark", "7a4a2e"),
+    ("wall_cream", "f3e6d3"),
+    ("wood_brown", "5c3a26"),
+    ("skin_light", "f5c9a0"),
+    ("skin_tan", "d9a06f"),
+    ("hair_black", "2a1c17"),
+    ("cloth_dark", "2f2a33"),
+    ("steam_white", "fdf8ef"),
+]
+SWATCH = {name: i for i, (name, _) in enumerate(PALETTE)}
+SWATCH_PX = 16
+GRID = 4
+
+# Baked corner shading: how far it reaches (metres) and how dark it may get.
+AO_REACH = 0.14
+AO_DARKEST = 0.5
+AO_RAYS = 64
+
+
+def out_dir():
+    """The folder given after `-- --out`."""
+    args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    if len(args) != 2 or args[0] != "--out":
+        raise SystemExit("usage: … --python build_<name>.py -- --out public/assets")
+    return Path(args[1]).resolve()
+
+
+def reset_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps = FPS
+
+
+def _linear(hex_color):
+    def channel(i):
+        c = int(hex_color[i : i + 2], 16) / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    return tuple(channel(i) for i in (0, 2, 4)) + (1.0,)
+
+
+def write_palette(assets):
+    """Write palette.png, a 4 x 4 grid of flat swatches."""
+    size = SWATCH_PX * GRID
+    image = bpy.data.images.new("palette", size, size)
+    pixels = [0.0] * (size * size * 4)
+    for y in range(size):
+        for x in range(size):
+            row = GRID - 1 - y // SWATCH_PX  # Blender counts rows from the bottom
+            hex_color = PALETTE[row * GRID + x // SWATCH_PX][1]
+            at = (y * size + x) * 4
+            pixels[at : at + 4] = [int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4)] + [1.0]
+    image.pixels.foreach_set(pixels)
+    image.filepath_raw = str(assets / "palette.png")
+    image.file_format = "PNG"
+    assets.mkdir(parents=True, exist_ok=True)
+    image.save()
+    bpy.data.images.remove(image)
+
+
+def palette_material(assets):
+    """The one shared material: palette texture x baked shading."""
+    write_palette(assets)
+    material = bpy.data.materials.new("palette")
+    material.use_backface_culling = True  # else the game draws both sides of every face
+    material.use_nodes = True
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = 0.85
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = bpy.data.images.load(str(assets / "palette.png"))
+    texture.image.name = "palette"
+    texture.interpolation = "Closest"
+    shade = nodes.new("ShaderNodeVertexColor")
+    shade.layer_name = "shade"
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    links.new(texture.outputs["Color"], mix.inputs[6])
+    links.new(shade.outputs["Color"], mix.inputs[7])
+    links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    return material
+
+
+def ember_material():
+    """Glowing joss stick tips."""
+    material = bpy.data.materials.new("ember")
+    material.use_backface_culling = True  # else the game draws both sides of every face
+    material.use_nodes = True
+    bsdf = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    color = _linear(dict(PALETTE)["amber_light"])
+    bsdf.inputs["Base Color"].default_value = color
+    bsdf.inputs["Emission Color"].default_value = color
+    bsdf.inputs["Emission Strength"].default_value = 1.0
+    return material
+
+
+class MeshBuilder:
+    """Collects simple rounded parts into one mesh. Each vertex has bone weights, each face a swatch."""
+
+    def __init__(self, scale=1.0, detail=1.0):
+        """`detail` below 1 uses fewer sides per part, for models with a small triangle budget."""
+        self.scale = scale
+        self.detail = detail
+        self.verts, self.weights = [], []
+        self.faces, self.swatches, self.materials = [], [], []
+
+    def count(self, n, least):
+        """`n` sides or bands at this level of detail; parts that start under `least` stay as they are."""
+        return n if n <= least else max(least, round(n * self.detail))
+
+    def _add(self, rings, weights, swatches, cap_start, cap_end, material=0):
+        """Join rings of points (a one-point ring is a tip). `swatches[i]` colours the band after ring i."""
+        starts = []
+        for ring, weight in zip(rings, weights):
+            starts.append(len(self.verts))
+            self.verts += [tuple(Vector(p) * self.scale) for p in ring]
+            self.weights += [weight] * len(ring)
+
+        def face(indices, swatch):
+            self.faces.append(indices)
+            self.swatches.append(swatch)
+            self.materials.append(material)
+
+        for i in range(len(rings) - 1):
+            a, b, na, nb = starts[i], starts[i + 1], len(rings[i]), len(rings[i + 1])
+            n = max(na, nb)
+            for k in range(n):
+                j = (k + 1) % n
+                if na == 1:
+                    face((a, b + j, b + k), swatches[i])
+                elif nb == 1:
+                    face((a + k, a + j, b), swatches[i])
+                else:
+                    face((a + k, a + j, b + j, b + k), swatches[i])
+        if cap_start:
+            face(tuple(reversed(range(starts[0], starts[0] + len(rings[0])))), swatches[0])
+        if cap_end:
+            face(tuple(range(starts[-1], starts[-1] + len(rings[-1]))), swatches[-1])
+
+    def tube(self, rings, sides, caps=(True, True), material=0, upright=False):
+        """`rings`: (centre, radius x, radius y, bone weights, swatch of the band that follows).
+
+        Rings lie across the line from the first centre to the last, or flat if `upright`.
+        """
+        sides = self.count(sides, 5)
+        centres = [Vector(r[0]) for r in rings]
+        axis = Vector((0, 0, 1)) if upright else (centres[-1] - centres[0]).normalized()
+        turn = Vector((0, 0, 1)).rotation_difference(axis)
+        points = []
+        for (_, rx, ry, _, _), c in zip(rings, centres):
+            points.append(
+                [
+                    c + turn @ Vector((math.cos(a) * rx, math.sin(a) * ry, 0))
+                    for a in (2 * math.pi * k / sides for k in range(sides))
+                ]
+            )
+        self._add(
+            points,
+            [r[3] for r in rings],
+            [SWATCH[r[4]] for r in rings],
+            *caps,
+            material,
+        )
+
+    def ellipsoid(self, centre, radii, weights, swatch, sides=10, bands=6, turn=None, material=0):
+        sides, bands = self.count(sides, 5), self.count(bands, 4)
+        turn = turn or Quaternion()
+        centre = Vector(centre)
+        rings = []
+        for i in range(bands + 1):
+            polar = math.pi * (1 - i / bands)  # bottom to top, so faces point out
+            count = 1 if i in (0, bands) else sides
+            rings.append(
+                [
+                    centre
+                    + turn
+                    @ Vector(
+                        (
+                            math.sin(polar) * math.cos(a) * radii[0],
+                            math.sin(polar) * math.sin(a) * radii[1],
+                            math.cos(polar) * radii[2],
+                        )
+                    )
+                    for a in (2 * math.pi * k / sides for k in range(count))
+                ]
+            )
+        self._add(rings, [weights] * len(rings), [SWATCH[swatch]] * len(rings), False, False, material)
+
+    def surface(self, rings, weights, swatch):
+        """Free-form rings, first to last going down (as a hair cap does)."""
+        self._add(list(reversed(rings)), [weights] * len(rings), [SWATCH[swatch]] * len(rings), False, False)
+
+    def build(self, name, materials):
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(self.verts, [], self.faces)
+        for material in materials:
+            mesh.materials.append(material)
+        uv = mesh.uv_layers.new(name="UVMap")
+        for polygon, swatch, material in zip(mesh.polygons, self.swatches, self.materials):
+            polygon.use_smooth = True
+            polygon.material_index = material
+            u = (swatch % GRID + 0.5) / GRID
+            v = 1 - (swatch // GRID + 0.5) / GRID
+            for loop in polygon.loop_indices:
+                uv.data[loop].uv = (u, v)
+        mesh.validate()
+        self._bake_shade(mesh)
+        obj = bpy.data.objects.new(name, mesh)
+        bpy.context.collection.objects.link(obj)
+        bones = sorted({b for w in self.weights for b in w})
+        groups = {b: obj.vertex_groups.new(name=b) for b in bones}
+        for i, weight in enumerate(self.weights):
+            total = sum(weight.values())
+            for bone, w in weight.items():
+                if w > 0:
+                    groups[bone].add([i], w / total, "REPLACE")
+        return obj
+
+    def _bake_shade(self, mesh):
+        """Darken each vertex by how much nearby geometry surrounds it."""
+        tree = BVHTree.FromPolygons(self.verts, self.faces)
+        layer = mesh.color_attributes.new("shade", "FLOAT_COLOR", "POINT")
+        reach = AO_REACH * self.scale
+        golden = math.pi * (3 - math.sqrt(5))
+        for i, vertex in enumerate(mesh.vertices):
+            normal = vertex.normal
+            turn = Vector((0, 0, 1)).rotation_difference(normal)
+            origin = vertex.co + normal * 0.002
+            blocked = 0.0
+            for k in range(AO_RAYS):
+                r = math.sqrt((k + 0.5) / AO_RAYS)
+                ray = Vector((r * math.cos(k * golden), r * math.sin(k * golden), math.sqrt(1 - r * r)))
+                hit = tree.ray_cast(origin, turn @ ray, reach)
+                if hit[0] is not None:
+                    blocked += 1 - 0.5 * hit[3] / reach
+            s = 1 - (1 - AO_DARKEST) * blocked / AO_RAYS
+            layer.data[i].color = (s, s, s, 1)
+        mesh.color_attributes.active_color = layer
+
+
+def export_glb(path, animated):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    options = dict(
+        filepath=str(path),
+        export_format="GLB",
+        export_yup=True,
+        export_vertex_color="MATERIAL",
+        export_animations=animated,
+    )
+    if animated:
+        options.update(
+            export_animation_mode="NLA_TRACKS",
+            export_force_sampling=True,
+            export_optimize_animation_size=True,
+            export_optimize_animation_keep_anim_armature=True,
+            export_rest_position_armature=True,
+        )
+    bpy.ops.export_scene.gltf(**options)
+
+
+# --- Checks on the exported file ---
+
+
+def _read_glb(path):
+    data = path.read_bytes()
+    length = struct.unpack_from("<I", data, 12)[0]
+    return json.loads(data[20 : 20 + length]), data[28 + length :]
+
+
+def read_accessor(gltf, blob, index):
+    """The rows of a float accessor."""
+    accessor = gltf["accessors"][index]
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[accessor["type"]]
+    start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+    stride = view.get("byteStride", width * 4)
+    return [struct.unpack_from(f"<{width}f", blob, start + i * stride) for i in range(accessor["count"])]
+
+
+def check_glb(path, max_tris, materials, bones=(), clips=(), loops=(), height=None):
+    """Compare the exported file with the asset contract, write stats.md, and stop on a mismatch."""
+    gltf, blob = _read_glb(path)
+    problems = []
+
+    def expect(what, got, wanted):
+        if got != wanted:
+            problems.append(f"{what}: got {got}, expected {wanted}")
+
+    primitives = [p for m in gltf["meshes"] for p in m["primitives"]]
+    tris = sum(gltf["accessors"][p["indices"]]["count"] for p in primitives) // 3
+    if tris > max_tris:
+        problems.append(f"{tris} triangles, budget {max_tris}")
+    expect("materials", sorted(m["name"] for m in gltf["materials"]), sorted(materials))
+
+    nodes = gltf["nodes"]
+    joints = [nodes[j]["name"] for s in gltf.get("skins", []) for j in s["joints"]]
+    expect("bones", sorted(joints), sorted(bones))
+
+    bounds = [gltf["accessors"][p["attributes"]["POSITION"]] for p in primitives]
+    low = [min(b["min"][i] for b in bounds) for i in range(3)]
+    high = [max(b["max"][i] for b in bounds) for i in range(3)]
+    if height is not None:
+        if abs(high[1] - height) > 0.05:
+            problems.append(f"height {high[1]:.3f} m, expected {height} ± 0.05")
+        if abs(low[1]) > 0.005:
+            problems.append(f"lowest point at {low[1]:.3f} m, expected the ground")
+    for node in nodes:
+        if "mesh" in node and any(k in node for k in ("translation", "rotation", "scale")):
+            problems.append(f"{node['name']} has a transform that is not applied")
+
+    animations = gltf.get("animations", [])
+    expect("clips", sorted(a["name"] for a in animations), sorted(clips))
+    clip_lines = []
+    for animation in animations:
+        length = 0
+        for channel in animation["channels"]:
+            sampler = animation["samplers"][channel["sampler"]]
+            length = max(length, gltf["accessors"][sampler["input"]]["max"][0])
+            bone, kind = nodes[channel["target"]["node"]]["name"], channel["target"]["path"]
+            rows = read_accessor(gltf, blob, sampler["output"])
+            moves = any(abs(a - b) > 1e-4 for row in rows for a, b in zip(row, rows[0]))
+            if moves and (kind == "scale" or bone == "root" or (kind == "translation" and bone != "hips")):
+                problems.append(f"{animation['name']}: {bone} has {kind} keys")
+            if animation["name"] in loops:
+                gap = max(abs(a - b) for a, b in zip(rows[0], rows[-1]))
+                if gap > 1e-3:
+                    problems.append(f"{animation['name']}: {bone} {kind} does not loop ({gap:.4f})")
+        clip_lines.append(f"`{animation['name']}` {length:.2f} s" + (" (loop)" if animation["name"] in loops else ""))
+
+    folder = OUT / path.stem
+    folder.mkdir(parents=True, exist_ok=True)
+    size = [high[i] - low[i] for i in range(3)]
+    (folder / "stats.md").write_text(
+        f"# {path.name}\n\n"
+        f"- Triangles: {tris} (budget {max_tris})\n"
+        f"- Bones: {len(joints)}\n"
+        f"- Clips: {', '.join(clip_lines) or 'none'}\n"
+        f"- Materials: {', '.join(materials)}\n"
+        f"- Size (x, y, z): {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m\n"
+        f"- File size: {path.stat().st_size / 1024:.0f} kB, uncompressed\n"
+        f"- instanced: no\n"
+    )
+    if problems:
+        raise SystemExit(f"{path.name} breaks the contract:\n  " + "\n  ".join(problems))
+    print(f"{path.name}: {tris} triangles, {len(joints)} bones, {len(animations)} clips, OK")
+
+
+# --- Pictures ---
+
+
+def setup_pictures(size=(480, 560)):
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.render.resolution_x, scene.render.resolution_y = size
+    scene.view_settings.view_transform = "Standard"
+    world = bpy.data.worlds.new("pictures")
+    world.use_nodes = True
+    background = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+    background.inputs[0].default_value = (0.28, 0.3, 0.38, 1)
+    background.inputs[1].default_value = 1.0
+    scene.world = world
+    for name, energy, angle in (("key", 2.6, (50, 0, -35)), ("back", 1.6, (50, 0, 150))):
+        light = bpy.data.lights.new(name, "SUN")
+        light.energy = energy
+        light.angle = 0.2
+        obj = bpy.data.objects.new(name, light)
+        obj.rotation_euler = [math.radians(a) for a in angle]
+        scene.collection.objects.link(obj)
+    camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
+    camera.data.type = "ORTHO"
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+
+
+def take_picture(path, direction, centre, width):
+    """`direction` points from the model to the camera."""
+    scene = bpy.context.scene
+    direction = Vector(direction).normalized()
+    scene.camera.location = Vector(centre) + direction * 5
+    scene.camera.rotation_euler = direction.to_track_quat("Z", "Y").to_euler()
+    scene.camera.data.ortho_scale = width
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+
+
+VIEWS = {"front": (0, -1, 0.05), "side": (1, 0, 0.05), "back": (0, 1, 0.05)}
