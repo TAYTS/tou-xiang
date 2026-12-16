@@ -1,40 +1,73 @@
-import { Box3, Mesh, Object3D, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { generateRoute } from '../sim/track';
 import {
-  BOW_ANGLE,
+  BOW_COUNT,
+  BOW_GAP,
   BOW_S,
   CENSER_Z,
   ENDING_S,
+  PLACE_AT_S,
+  PLACE_RELEASE_S,
   SAND_Y,
   SHAKE_S,
   SMOKE_AT_S,
+  STICK_FOOT,
+  STICK_SINK,
   WALK_S,
 } from './config';
 import { createEnding } from './ending';
+import { createPlayer } from './player';
 import { createTemple } from './temple';
+import { createRig } from './testRig';
 
-test('三拜: exactly three forward bows, upright before and after', () => {
-  const ending = createEnding(createTemple(), 1.1);
-  const player = new Object3D();
+const TEMPLE_Z = 1280;
+
+function setup() {
+  const rig = createRig();
+  const temple = createTemple(rig.sticks);
+  const player = createPlayer(rig.model, rig.clips, rig.sticks);
+  const ending = createEnding(temple);
   const camera = new PerspectiveCamera();
   const look = new Vector3();
-  /** The player's forward tilt `t` seconds after arriving. */
-  const bowAngle = (t: number) => {
-    ending.apply(t, 3, 0, 1280, 1280, player, camera, look);
-    return player.rotation.x;
-  };
+  const apply = (t: number, left: number, x = 0) =>
+    ending.apply(t, left, x, TEMPLE_Z, TEMPLE_Z, player, camera, look);
+  return { rig, temple, player, apply };
+}
+
+test('三拜: exactly three bows, upright before and after', () => {
+  const { rig, apply } = setup();
+  // The stand-in bow clip lifts `neck.y` from 0 to 1 and back: one lift is one bow.
   let bows = 0;
   let down = false;
   for (let t = 0; t < ENDING_S; t += 1 / 120) {
-    const angle = bowAngle(t);
-    expect(angle).toBeGreaterThanOrEqual(0);
-    if (!down && angle > BOW_ANGLE / 2) bows++;
-    down = angle > BOW_ANGLE / 2;
+    apply(t, 3);
+    const y = rig.at('neck').y;
+    expect(y).toBeGreaterThanOrEqual(-1e-6);
+    if (!down && y > 0.5) bows++;
+    down = y > 0.5;
   }
-  expect(bows).toBe(3);
-  expect(bowAngle(WALK_S)).toBe(0);
-  expect(bowAngle(WALK_S + 3 * BOW_S)).toBeCloseTo(0);
+  expect(bows).toBe(BOW_COUNT);
+  expect(BOW_COUNT).toBe(3);
+  apply(WALK_S, 3);
+  expect(rig.at('neck').y).toBeCloseTo(0);
+  apply(WALK_S + BOW_COUNT * BOW_S, 3);
+  expect(rig.at('neck').y).toBeCloseTo(0);
+  // Each bow takes exactly BOW_S: the middle of the first and the last are BOW_S * 2 apart.
+  apply(WALK_S + BOW_S / 2, 3);
+  expect(rig.at('neck').y).toBeCloseTo(1);
+  apply(WALK_S + BOW_S * 2.5, 3);
+  expect(rig.at('neck').y).toBeCloseTo(1);
+});
+
+test('he walks to the spot in front of the censer and stands there when it is over', () => {
+  const { player, apply } = setup();
+  apply(0, 3, 1.4);
+  expect(player.root.position.x).toBeCloseTo(1.4);
+  expect(player.root.position.z).toBeCloseTo(TEMPLE_Z);
+  apply(ENDING_S, 3, 1.4);
+  expect(player.root.position.x).toBeCloseTo(0);
+  expect(player.root.position.z).toBeCloseTo(TEMPLE_Z + CENSER_Z - BOW_GAP);
 });
 
 test('the ending and the 签筒 take about 5-7 s, with smoke before the end', () => {
@@ -44,7 +77,7 @@ test('the ending and the 签筒 take about 5-7 s, with smoke before the end', ()
 });
 
 test('no part of the temple is on the street before the end of the route', () => {
-  const { group } = createTemple();
+  const { group } = createTemple(createRig().sticks);
   group.updateMatrixWorld(true);
   const bounds = new Box3();
   group.traverseVisible((object) => {
@@ -60,20 +93,43 @@ test('no hazards in the last 40 m before the temple', () => {
   }
 });
 
-test('as many sticks as are left end up standing in the censer', () => {
-  const temple = createTemple();
-  const ending = createEnding(temple, 1.1);
-  const player = new Object3D();
-  const camera = new PerspectiveCamera();
+test('the sticks are in the hand, leave it during the placing and end up in the censer', () => {
   for (const left of [3, 1, 2]) {
-    ending.apply(ENDING_S, left, 1.4, 1280, 1280, player, camera, new Vector3());
+    const { rig, temple, apply } = setup();
+    const inHand = () =>
+      rig.model.getObjectByName('socket_hand_R')!.children.filter((stick) => stick.visible);
+    apply(PLACE_AT_S, left);
+    expect(inHand()).toHaveLength(left);
+    expect(temple.sticks.filter((stick) => stick.visible)).toHaveLength(0);
+
+    apply(ENDING_S, left);
+    expect(inHand()).toHaveLength(0);
     const shown = temple.sticks.filter((stick) => stick.visible);
     expect(shown).toHaveLength(left);
     for (const stick of shown) {
       expect(stick.position.x).toBeCloseTo(0);
-      expect(stick.position.y).toBeCloseTo(SAND_Y - 0.06);
+      // Feet STICK_SINK deep: the origin is the grip, STICK_FOOT above the foot.
+      expect(stick.position.y).toBeCloseTo(SAND_Y - STICK_SINK + STICK_FOOT);
       expect(Math.abs(stick.position.z - CENSER_Z)).toBeLessThan(0.5); // inside the bowl
+      expect(stick.quaternion.angleTo(new PerspectiveCamera().quaternion)).toBeCloseTo(0);
     }
-    expect(player.rotation.x).toBe(0);
+    expect(rig.model.visible).toBe(true);
+  }
+});
+
+test('the sticks start flying from where the hand holds them', () => {
+  const { rig, temple, player, apply } = setup();
+  const releaseAt = PLACE_AT_S + PLACE_RELEASE_S;
+  apply(releaseAt - 1 / 120, 3);
+  const hand = rig.model.getObjectByName('socket_hand_R')!;
+  hand.updateMatrixWorld(true);
+  const held = hand.getWorldPosition(new Vector3());
+  expect(held.z).toBeCloseTo(player.root.position.z + player.release.position.z);
+  apply(releaseAt, 3);
+  for (const stick of temple.sticks) {
+    expect(stick.visible).toBe(true);
+    expect(stick.position.x).toBeCloseTo(held.x, 1);
+    expect(stick.position.y).toBeCloseTo(held.y, 1);
+    expect(stick.position.z + TEMPLE_Z).toBeCloseTo(held.z, 1);
   }
 });

@@ -66,7 +66,9 @@ export const CENSER_Z = 9;
 export const BOW_GAP = 1.5;
 /** Top of the sand in the censer, where the sticks stand. */
 export const SAND_Y = 0.92;
-export const STICK_LENGTH = 0.55;
+/** The stick models: how far the foot is below the grip (the origin) and the tip above it, metres. */
+export const STICK_FOOT = 0.12;
+export const STICK_TIP = 0.4;
 /** Brightness of the lanterns and stick tips; above 1 passes the bloom threshold. */
 export const TEMPLE_LANTERN_GLOW = 2;
 export const STICK_TIP_GLOW = 3;
@@ -83,11 +85,10 @@ export const INCENSE_OPACITY = 0.6; // at its thickest
 
 // Ending timeline, seconds since arrival.
 export const WALK_S = 2;
-export const BOW_S = 0.7; // one bow, three of them
+export const BOW_S = 0.7; // one bow, three of them; the length of the bow clip
 export const BOW_COUNT = 3;
-export const BOW_ANGLE = 0.8; // radians
 export const PLACE_AT_S = WALK_S + BOW_COUNT * BOW_S;
-export const PLACE_S = 0.6;
+export const PLACE_S = 0.6; // from the start of placing until the sticks stand in the sand
 export const SMOKE_AT_S = PLACE_AT_S + PLACE_S;
 export const ENDING_S = 5.8;
 /** How long the 签筒 shakes before the card drops. */
@@ -97,14 +98,8 @@ export const FALL_DELAY_S = 1.2;
 /** A tap this soon after arriving does not skip the ending (it was meant for the run), seconds. */
 export const SKIP_GUARD_S = 0.5;
 
-// The walk, the sticks and the camera in the ending.
-export const WALK_STEPS_PER_S = 3;
-export const WALK_BOB = 0.08; // m
-export const HAND_HEIGHT = 0.75;
-export const HAND_REACH = 0.36;
-export const HAND_SPREAD = 0.3; // share of STICK_SPACING while the sticks are held
+// The sticks and the camera in the ending.
 export const STICK_SPACING = 0.17;
-export const STICK_GRIP = 0.15; // how far up a stick the hands hold it
 export const STICK_ARC = 0.45; // lift on the way into the censer
 export const STICK_SINK = 0.06; // depth into the sand
 /** Where the camera ends up: world x, height, and distance in front of the censer. */
@@ -116,8 +111,6 @@ export const ENDING_LOOK_BACK = 0.7; // in front of the censer
 
 // --- Actors ---
 
-export const PLAYER_HEIGHT = 1.1;
-export const PLAYER_RADIUS = 0.28;
 /** Flashes per second while invulnerable. */
 export const INVULNERABLE_FLASH_HZ = 5;
 /** Placeholder box per covered lane. Its length is the hit depth. */
@@ -135,6 +128,33 @@ export const LION_SHAKE_ANGLE = 0.3; // radians
 export const BUBBLE_WIDTH = 1.9;
 export const BUBBLE_HEIGHT = 0.95;
 export const BUBBLE_Y = 2.1;
+
+// --- Player model ---
+
+/** Time to change from idle to running when the run starts, seconds. */
+export const RUN_BLEND_S = 0.2;
+/** Fade in and out of a lean (lean_L, lean_R), seconds. */
+export const LEAN_IN_S = 0.12;
+export const LEAN_OUT_S = 0.12;
+/** Fade in and out of the shake after a hit (shake_off), seconds. */
+export const HIT_IN_S = 0.05;
+export const HIT_OUT_S = 0.15;
+/** Time to fade from running to falling, seconds. */
+export const FALL_BLEND_S = 0.1;
+/** The fall clip ends with the body this far ahead of the model's origin, so he is drawn back, metres. */
+export const FALL_SLIDE_M = 1.2;
+export const FALL_SLIDE_S = 0.3; // time the slide back takes, seconds
+/**
+ * Largest share (0 to 1) a clip with only some bones can take over from the running pose.
+ * Below 1, because three.js needs a bone's weights to add up to at least 1.
+ */
+export const OVERLAY_MAX_SHARE = 0.999;
+/** Playback speed of the run clip on the walk to the censer; 1 is the speed of a run. */
+export const WALK_CLIP_RATE = 0.6;
+/** The end of the walk blends into the first pose of the bow over this long, seconds. */
+export const WALK_BLEND_S = 0.25;
+/** The sticks leave the hand this long after place_sticks starts, seconds; before PLACE_S. */
+export const PLACE_RELEASE_S = 0.25;
 
 // --- Effects ---
 

@@ -18,6 +18,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { FrameState, SimEvent } from '../sim/types';
 import { createActors } from './actors';
+import type { Assets } from './assets';
 import { createChaseCamera } from './camera';
 import {
   BLOOM_RADIUS,
@@ -26,17 +27,17 @@ import {
   FOG_FAR,
   FOG_NEAR,
   MAX_PIXEL_RATIO,
-  PLAYER_HEIGHT,
   SHADOW_MAP_SIZE,
   SKY_COLOR,
 } from './config';
 import { createEnding } from './ending';
 import { createFx } from './fx';
 import { PLACEHOLDER } from './palette';
+import { createPlayer } from './player';
 import { createStreet } from './street';
 import { createTemple } from './temple';
 
-interface GameScene {
+export interface GameScene {
   resize(width: number, height: number, devicePixelRatio: number): void;
   /** Call after every sim step, as events last one step. */
   handle(events: readonly SimEvent[], state: FrameState): void;
@@ -49,7 +50,7 @@ interface GameScene {
   reset(): void;
 }
 
-export function createGameScene(canvas: HTMLCanvasElement): GameScene {
+export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): GameScene {
   const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -83,9 +84,12 @@ export function createGameScene(canvas: HTMLCanvasElement): GameScene {
   const fx = createFx();
   scene.add(fx.group);
 
-  const temple = createTemple();
+  const player = createPlayer(assets.player.scene, assets.player.animations, assets.sticks.scene);
+  scene.add(player.root);
+
+  const temple = createTemple(assets.sticks.scene);
   scene.add(temple.group);
-  const ending = createEnding(temple, PLAYER_HEIGHT);
+  const ending = createEnding(temple);
 
   const chase = createChaseCamera();
 
@@ -116,9 +120,11 @@ export function createGameScene(canvas: HTMLCanvasElement): GameScene {
     },
     handle(events, state) {
       fx.handle(events, state.obstacles);
+      player.handle(events);
     },
     reset() {
       actors.reset();
+      player.reset();
       fx.reset();
       street.reset();
       chase.reset();
@@ -126,7 +132,7 @@ export function createGameScene(canvas: HTMLCanvasElement): GameScene {
     render(state, playerX, z, dt, endingT) {
       const arrived = state.player.status === 'arrived';
       temple.group.position.z = state.routeLength;
-      actors.update(state, playerX, z, dt);
+      actors.update(state, dt);
       fx.update(state, dt);
       // Shadows stay with the runner, also on the walk to the censer.
       const sunZ = arrived ? state.routeLength : z;
@@ -141,11 +147,12 @@ export function createGameScene(canvas: HTMLCanvasElement): GameScene {
           playerX,
           z,
           state.routeLength,
-          actors.player,
+          player,
           chase.camera,
           chase.look,
         );
       } else {
+        player.update(state, playerX, z, dt, endingT);
         for (let i = 0; i < temple.sticks.length; i++) temple.sticks[i]!.visible = false;
       }
       temple.updateSmoke(arrived ? endingT : -1);

@@ -2,10 +2,8 @@
 // only. Every pose is a function of the time since arrival, so there is nothing to
 // reset between runs.
 
-import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
+import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import {
-  BOW_ANGLE,
-  BOW_COUNT,
   BOW_GAP,
   BOW_S,
   CENSER_Z,
@@ -14,20 +12,20 @@ import {
   ENDING_CAMERA_Y,
   ENDING_LOOK_BACK,
   ENDING_LOOK_HEIGHT,
-  HAND_HEIGHT,
-  HAND_REACH,
-  HAND_SPREAD,
   PLACE_AT_S,
+  PLACE_RELEASE_S,
   PLACE_S,
   SAND_Y,
   STICK_ARC,
-  STICK_GRIP,
+  STICK_FOOT,
   STICK_SINK,
   STICK_SPACING,
-  WALK_BOB,
+  WALK_BLEND_S,
+  WALK_CLIP_RATE,
   WALK_S,
-  WALK_STEPS_PER_S,
 } from './config';
+import type { Player } from './player';
+import { stickShown } from './sticks';
 import type { Temple } from './temple';
 
 /** 0..1 with a soft start and end. */
@@ -36,13 +34,7 @@ function ease(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
-/** Forward tilt at time `t`: three bows after the walk, otherwise upright. */
-function bowAngle(t: number): number {
-  const bows = (t - WALK_S) / BOW_S;
-  if (bows <= 0 || bows >= BOW_COUNT) return 0;
-  const s = Math.sin((bows % 1) * Math.PI);
-  return BOW_ANGLE * s * s;
-}
+const UPRIGHT = new Quaternion();
 
 interface Ending {
   /**
@@ -55,46 +47,58 @@ interface Ending {
     x: number,
     z: number,
     templeZ: number,
-    player: Object3D,
+    player: Player,
     camera: PerspectiveCamera,
     look: Vector3,
   ): void;
 }
 
-export function createEnding(temple: Temple, playerHeight: number): Ending {
+export function createEnding(temple: Temple): Ending {
   const target = new Vector3();
+  const start = new Vector3();
 
   return {
     apply(t, sticksLeft, x, z, templeZ, player, camera, look) {
       const censerZ = templeZ + CENSER_Z;
+      const standZ = censerZ - BOW_GAP;
 
-      // Walk to the spot in front of the censer.
+      // Walk to the spot in front of the censer, and settle into the first pose of the bow.
       const walked = ease(t / WALK_S);
-      const px = x * (1 - walked);
-      const pz = z + (censerZ - BOW_GAP - z) * walked;
-      const bob = t < WALK_S ? Math.abs(Math.sin(t * Math.PI * WALK_STEPS_PER_S)) * WALK_BOB : 0;
-      // Bow about the feet, not the middle of the capsule.
-      const angle = bowAngle(t);
-      const sin = Math.sin(angle);
-      const cos = Math.cos(angle);
-      player.rotation.x = angle;
-      player.position.set(px, (playerHeight / 2) * cos + bob, pz + (playerHeight / 2) * sin);
+      player.root.position.set(x * (1 - walked), 0, z + (standZ - z) * walked);
+      // Run at a walking pace, then three bows, then place the sticks, then stand with empty hands.
+      const toBow = ease((t - (WALK_S - WALK_BLEND_S)) / WALK_BLEND_S);
+      const bowing = t >= WALK_S && t < PLACE_AT_S;
+      const placing = t >= PLACE_AT_S;
+      const bowTime = bowing ? (t - WALK_S) % BOW_S : 0;
+      player.poseEnding(
+        t * WALK_CLIP_RATE,
+        placing || bowing ? 0 : 1 - toBow,
+        bowTime,
+        placing ? 0 : bowing ? 1 : toBow,
+        Math.max(0, t - PLACE_AT_S),
+        placing ? 1 : 0,
+      );
 
-      // The sticks are held out in front, then go into the censer.
-      const placed = ease((t - PLACE_AT_S) / PLACE_S);
+      // The sticks are in the hand until they are let go, then fly into the censer.
+      const releaseAt = PLACE_AT_S + PLACE_RELEASE_S;
+      const released = t >= releaseAt;
+      player.showSticks(released ? 0 : sticksLeft);
+      const flown = ease((t - releaseAt) / (PLACE_S - PLACE_RELEASE_S));
+      start.copy(player.release.position);
+      start.z += standZ - templeZ;
+      let rank = 0;
       for (let i = 0; i < temple.sticks.length; i++) {
         const stick = temple.sticks[i]!;
-        stick.visible = i < sticksLeft;
-        const offset = (i - (sticksLeft - 1) / 2) * STICK_SPACING;
-        const handY = HAND_HEIGHT * cos - HAND_REACH * sin + bob - STICK_GRIP;
-        const handZ = pz + HAND_HEIGHT * sin + HAND_REACH * cos;
-        const handX = px + offset * HAND_SPREAD;
+        stick.visible = released && stickShown(i, sticksLeft);
+        if (!stick.visible) continue;
+        const offset = (rank++ - (sticksLeft - 1) / 2) * STICK_SPACING;
+        const targetY = SAND_Y - STICK_SINK + STICK_FOOT;
         stick.position.set(
-          handX * (1 - placed),
-          handY + (SAND_Y - STICK_SINK - handY) * placed + Math.sin(placed * Math.PI) * STICK_ARC,
-          handZ + (censerZ + offset - handZ) * placed - templeZ,
+          start.x * (1 - flown),
+          start.y + (targetY - start.y) * flown + Math.sin(flown * Math.PI) * STICK_ARC,
+          start.z + (CENSER_Z + offset - start.z) * flown,
         );
-        stick.rotation.x = angle * (1 - placed);
+        stick.quaternion.copy(player.release.quaternion).slerp(UPRIGHT, flown);
       }
 
       // Camera: from the chase view round to a three-quarter view of the censer.

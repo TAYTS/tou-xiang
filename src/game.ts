@@ -3,19 +3,21 @@
 
 import type { InputAction } from './input';
 import { createLoop } from './loop';
+import { loadAssets } from './render/assets';
 import { ENDING_S, FALL_DELAY_S, laneX, SHAKE_S, SKIP_GUARD_S } from './render/config';
-import { createGameScene } from './render/scene';
+import { createGameScene, type GameScene } from './render/scene';
 import { createSim } from './sim/step';
 import { STEP_DT, type FrameState, type Input, type Lane, type Sim } from './sim/types';
 import { createUi } from './ui/ui';
 
+// Before the title the models load; if that fails the page offers a reload.
 // After an arrival: ending (temple) -> shake (签筒) -> result. After a fall: ending -> result.
-type Phase = 'title' | 'running' | 'ending' | 'shake' | 'result';
+type Phase = 'loading' | 'failed' | 'title' | 'running' | 'ending' | 'shake' | 'result';
 
 const newSeed = () => Math.floor(Math.random() * 0x1_0000_0000);
 
 interface Game {
-  /** Builds the first street and starts the frames. */
+  /** Loads the models, then builds the first street and starts the frames. */
   start(): void;
   onAction(action: InputAction): void;
   /** Call when the window changes size. */
@@ -25,11 +27,12 @@ interface Game {
 }
 
 export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game {
-  const gameScene = createGameScene(canvas);
   const ui = createUi(uiRoot, retry);
 
+  // Made once the models have loaded.
+  let gameScene: GameScene | null = null;
   let sim: Sim;
-  let phase: Phase = 'title';
+  let phase: Phase = 'loading';
   let endingS = 0; // time since the run ended
   const pending: Input[] = []; // lane changes waiting for a sim step
   // Lane tween one step back, to smooth it the same way as the distance.
@@ -39,7 +42,8 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
   const loop = createLoop({
     running: () => phase !== 'title',
     // Nothing moves on the title and result screens.
-    canPause: () => phase !== 'title' && phase !== 'result',
+    canPause: () =>
+      phase !== 'loading' && phase !== 'failed' && phase !== 'title' && phase !== 'result',
     step,
     frame,
     setPaused: (paused) => ui.setPaused(paused),
@@ -55,7 +59,7 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
     pending.length = 0;
     prevLaneT = 1;
     fromLane = sim.state.player.fromLane;
-    gameScene.reset();
+    gameScene?.reset();
   }
 
   function begin(): void {
@@ -81,7 +85,7 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
       for (const event of sim.events) console.log(event.type, event);
     }
     ui.handle(sim.events);
-    gameScene.handle(sim.events, sim.state);
+    gameScene?.handle(sim.events, sim.state);
     if (phase === 'running' && (player.status === 'fallen' || player.status === 'arrived')) {
       phase = 'ending';
       if (player.status === 'arrived') ui.showEnding();
@@ -97,7 +101,7 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
     const eased = t * t * (3 - 2 * t);
     const from = laneX(player.fromLane);
     const x = from + (laneX(player.lane) - from) * eased;
-    gameScene.render(state, x, z, frameS, endingS);
+    gameScene?.render(state, x, z, frameS, endingS);
   }
 
   function frame(frameS: number): void {
@@ -134,6 +138,7 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
   }
 
   function resize(): void {
+    if (!gameScene) return;
     gameScene.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
     if (loop.paused) draw(0); // resizing clears the canvas and no loop is running
   }
@@ -141,13 +146,30 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
   return {
     start() {
       newRun();
-      resize();
-      loop.start();
+      ui.setLoadState('loading');
+      loadAssets()
+        .then((assets) => {
+          gameScene = createGameScene(canvas, assets);
+          gameScene.reset();
+          resize();
+          phase = 'title';
+          ui.setLoadState('ready');
+          loop.start();
+        })
+        .catch((error: unknown) => {
+          console.error(error);
+          phase = 'failed';
+          ui.setLoadState('failed');
+        });
     },
     onAction(action) {
       const press = action === 'tap' || action === 'confirm';
       if (loop.paused) {
         if (press) loop.resume();
+      } else if (phase === 'loading') {
+        // Nothing to start yet.
+      } else if (phase === 'failed') {
+        if (press) location.reload();
       } else if (phase === 'title') {
         // This runs inside the user's gesture: audio is to be unlocked here.
         if (press) begin();

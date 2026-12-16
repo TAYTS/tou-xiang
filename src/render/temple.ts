@@ -1,5 +1,6 @@
 // Placeholder temple past the end of the route: gate, forecourt with the censer 香炉,
-// hall, the joss sticks and the incense smoke. Everything is made once and reused.
+// hall, the joss sticks (the player's own model) and the incense smoke. Everything is made once
+// and reused.
 // Local z = 0 is the end of the route.
 
 import {
@@ -16,6 +17,7 @@ import {
   SpriteMaterial,
   BufferAttribute,
   type BufferGeometry,
+  type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -31,11 +33,13 @@ import {
   INCENSE_SWAY,
   SAND_Y,
   SMOKE_AT_S,
-  STICK_LENGTH,
-  STICK_TIP_GLOW,
+  STICK_FOOT,
+  STICK_SINK,
+  STICK_TIP,
   TEMPLE_LANTERN_GLOW,
 } from './config';
 import { PALETTE, PLACEHOLDER } from './palette';
+import { createSticks } from './sticks';
 import { box } from './street';
 
 const RED = PLACEHOLDER.temple_red;
@@ -182,21 +186,19 @@ function smokeTexture(): DataTexture {
 
 export interface Temple {
   readonly group: Group;
-  /** One per shield. The origin is the foot of the stick; the ending moves them. */
-  readonly sticks: readonly Group[];
+  /** stick_1 to stick_3, hidden. The origin is the grip; the ending moves them. */
+  readonly sticks: readonly Object3D[];
   /** `t` is seconds since arrival, negative before it. */
   updateSmoke(t: number): void;
 }
 
-export function createTemple(): Temple {
+/** `sticksModel` holds the nodes stick_1 to stick_3. */
+export function createTemple(sticksModel: Object3D): Temple {
   const group = new Group();
   const lit = new MeshLambertMaterial({ vertexColors: true });
   // Colours above 1 pass the bloom threshold.
   const lanternGlow = new MeshBasicMaterial({
     color: new Color(PLACEHOLDER.temple_lantern_glow).multiplyScalar(TEMPLE_LANTERN_GLOW),
-  });
-  const tipGlow = new MeshBasicMaterial({
-    color: new Color(PALETTE.amber_light).multiplyScalar(STICK_TIP_GLOW),
   });
 
   const ground = new Mesh(groundGeometry(), lit);
@@ -210,18 +212,11 @@ export function createTemple(): Temple {
   }
   group.add(new Mesh(lanternGeometry(), lanternGlow));
 
-  const shaft = merge([
-    box(0.035, STICK_LENGTH * 0.65, 0.035, 0, STICK_LENGTH * 0.675, 0, PALETTE.skin_tan),
-    box(0.035, STICK_LENGTH * 0.35, 0.035, 0, STICK_LENGTH * 0.175, 0, PALETTE.lantern_red),
-  ]);
-  const tip = new SphereGeometry(0.04, 8, 6).translate(0, STICK_LENGTH, 0);
-  const sticks = [0, 1, 2].map(() => {
-    const stick = new Group();
-    stick.add(new Mesh(shaft, lit), new Mesh(tip, tipGlow));
+  const sticks = createSticks(sticksModel);
+  for (const stick of sticks) {
     stick.visible = false;
     group.add(stick);
-    return stick;
-  });
+  }
 
   const map = smokeTexture();
   const puffs: Sprite[] = [];
@@ -251,7 +246,7 @@ export function createTemple(): Temple {
         if (!puff.visible) continue;
         puff.position.set(
           Math.sin(age * 2.2 + i) * INCENSE_SWAY * age,
-          SAND_Y + STICK_LENGTH + age * INCENSE_RISE_SPEED,
+          SAND_Y - STICK_SINK + STICK_FOOT + STICK_TIP + age * INCENSE_RISE_SPEED,
           CENSER_Z + Math.cos(age * 1.7 + i * 2) * INCENSE_SWAY * age,
         );
         puff.scale.setScalar(INCENSE_SIZE + age * INCENSE_GROWTH);
