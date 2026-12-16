@@ -32,7 +32,6 @@ export const PLACEHOLDER = {
   // actors
   child_blue: 0x3f7fd9,
   dancer_purple: 0x8a4fc0,
-  player_grey: 0xd0d0d0,
   bubble_paper: 0xe8ddc8,
   // effects
   spark_yellow: 0xffd060,
