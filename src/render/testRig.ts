@@ -1,0 +1,115 @@
+// Stand-ins for the loaded models, for tests: the same bone and clip names as the .glb files,
+// but each clip only moves a few marker values, so a test can read which clips are playing.
+
+import {
+  AnimationClip,
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Object3D,
+  VectorKeyframeTrack,
+  type Vector3,
+} from 'three';
+
+const BONES = [
+  'root',
+  'hips',
+  'spine',
+  'chest',
+  'neck',
+  'head',
+  'upper_arm_L',
+  'lower_arm_L',
+  'hand_L',
+  'upper_arm_R',
+  'lower_arm_R',
+  'hand_R',
+  'upper_leg_L',
+  'lower_leg_L',
+  'foot_L',
+  'upper_leg_R',
+  'lower_leg_R',
+  'foot_R',
+] as const;
+
+type Vec = readonly [number, number, number];
+
+/**
+ * A clip that holds each named bone's position at the given value. A bone in `dip` is 0 at the
+ * start and the end of the clip and has its value only in the middle.
+ */
+function clip(
+  name: string,
+  duration: number,
+  tracks: Readonly<Record<string, Vec>>,
+  dip = '',
+): AnimationClip {
+  const list = Object.entries(tracks).map(([bone, v]) => {
+    const ends = bone === dip ? [0, 0, 0] : v;
+    return new VectorKeyframeTrack(
+      `${bone}.position`,
+      [0, duration / 2, duration],
+      [...ends, ...v, ...ends],
+    );
+  });
+  return new AnimationClip(name, duration, list);
+}
+
+export interface Rig {
+  readonly model: Group;
+  readonly clips: readonly AnimationClip[];
+  /** The three sticks, as the joss sticks model has them. */
+  readonly sticks: Group;
+  /** Position of the named node of the model. */
+  at(name: string): Vector3;
+}
+
+/**
+ * Markers, all in bone positions: `chest.x` goes to 1 in the middle of lean_L and -1 in lean_R; `spine.x` to 5 in
+ * the middle of shake_off; `head.x` is 2 in idle and 0 in run; `hips.y` is -1 in fall; `neck.y` rises to 1 in the middle of bow; `neck.z` is
+ * 1 in the middle of place_sticks. Every clip but celebrate also moves
+ * `upper_leg_L`: to 3, and to 99 in lean_L, lean_R and shake_off, which also move `hips.y` to 7;
+ * those tracks are to be trimmed away, so a test sees them only if they were not.
+ */
+export function createRig(): Rig {
+  const model = new Group();
+  for (const name of BONES) {
+    const node = new Object3D();
+    node.name = name;
+    model.add(node);
+  }
+  const socket = new Object3D();
+  socket.name = 'socket_hand_R';
+  model.getObjectByName('hand_R')!.add(socket);
+  model.add(
+    Object.assign(new Mesh(new BoxGeometry(), new MeshBasicMaterial()), { name: 'player_mesh' }),
+  );
+
+  const leg = { upper_leg_L: [3, 0, 0] } as const;
+  const wrongLeg = { upper_leg_L: [99, 0, 0] } as const; // must be trimmed away
+  const clips = [
+    clip('idle', 2, { head: [2, 0, 0], ...leg }),
+    clip('run', 0.5333333, { spine: [0, 0, 0], ...leg }),
+    clip('lean_L', 0.4, { chest: [1, 0, 0], hips: [0, 7, 0], ...wrongLeg }, 'chest'),
+    clip('lean_R', 0.4, { chest: [-1, 0, 0], hips: [0, 7, 0], ...wrongLeg }, 'chest'),
+    clip('shake_off', 1, { spine: [5, 0, 0], hips: [0, 7, 0], ...wrongLeg }, 'spine'),
+    clip('fall', 1.2, { hips: [0, -1, 0], ...leg }),
+    clip('bow', 0.7, { neck: [0, 1, 0], ...leg }, 'neck'),
+    clip('place_sticks', 0.8, { neck: [0, 0, 1], ...leg }, 'neck'),
+    clip('celebrate', 1.5, { spine: [0, 0, 0] }),
+  ];
+
+  const sticks = new Group();
+  for (const n of [1, 2, 3]) {
+    const stick = new Group();
+    stick.name = `stick_${n}`;
+    const shaft = new Mesh(new BoxGeometry(0.02, 0.5, 0.02), new MeshBasicMaterial());
+    const tip = new Mesh(new BoxGeometry(0.03, 0.04, 0.03), new MeshBasicMaterial());
+    tip.material.name = 'ember';
+    stick.add(shaft, tip);
+    sticks.add(stick);
+  }
+
+  return { model, clips, sticks, at: (name) => model.getObjectByName(name)!.position };
+}
