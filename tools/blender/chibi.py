@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from common import FPS, MeshBuilder
+from common import FPS, SWATCH, MeshBuilder
 
 BASE_HEIGHT = 1.1
 
@@ -29,7 +29,7 @@ class Character:
     height: float = BASE_HEIGHT
     skin: str = "skin_light"
     hair: str = "hair_black"
-    hair_style: str = "short"  # short, buns, none
+    hair_style: str = "short"  # short, buns, bob, ponytail, topknot, pigtails, none
     shirt: str = "lantern_red"
     trim: str = "gold"
     bottoms: str = "cloth_dark"
@@ -38,6 +38,10 @@ class Character:
     soles: str = "stone_dark"
     hat: bool = False  # a round cap in the shirt and trim colours
     back: str = "none"  # picture on the back of the shirt: orange, none
+    apron: str = "none"  # colour of an apron over the shirt: any swatch, or none
+    holds: str = "none"  # a thing in the right hand: pinwheel, lantern, ladle, none
+    at: float = 0.0  # where the person stands along x (metres), for files with more than one
+    prefix: str = ""  # put in front of every bone name, for the second person in a file
     detail: float = 1.0  # 1 is about 5,000 triangles, 0.65 fits 3,000, 0.45 fits 2,000
 
 
@@ -115,16 +119,16 @@ def _head(m, c):
         previous = point
 
 
-def _hairline(yaw):
-    """How far down from the crown the hair reaches, degrees. Yaw 0 is the face."""
+def _hairline(yaw, longer=0.0):
+    """How far down from the crown the hair reaches, degrees. Yaw 0 is the face. `longer` drops it at the sides and back."""
     a = abs((yaw + 180) % 360 - 180)
     if a < 62:
         return 55 + 7 * math.cos(math.radians(yaw * 6 + 40))  # fringe
     if a < 80:
-        return 60 + (a - 62) / 18 * 42  # sideburn
+        return 60 + (a - 62) / 18 * (42 + longer)  # sideburn
     if a < 105:
-        return 102 - 12 * math.sin(math.radians((a - 80) / 25 * 180))  # over the ear
-    return 102 + 24 * min(1, (a - 105) / 45) + 5 * math.cos(math.radians(yaw * 9)) * min(1, (a - 105) / 20)
+        return 102 + longer - 12 * math.sin(math.radians((a - 80) / 25 * 180))  # over the ear
+    return 102 + longer + 24 * min(1, (a - 105) / 45) + 5 * math.cos(math.radians(yaw * 9)) * min(1, (a - 105) / 20)
 
 
 def _hair(m, c):
@@ -139,9 +143,11 @@ def _hair(m, c):
         for k in range(1 if i == 0 else sides):
             yaw = 360 * k / sides
             t = min(1, i / bands)
-            polar = math.radians(_hairline(yaw) * t)
+            polar = math.radians(_hairline(yaw, 28 if c.hair_style == "bob" else 0) * t)
             # thick over most of the head, rounding off at the edge, then tucked into the head
             grow = -0.012 if i > bands else 0.016 + 0.012 * math.sin(math.pi * min(1, t * 1.05))
+            if c.hair_style == "bob" and 0 < i <= bands:
+                grow += 0.034 * t  # a rounder, fuller shape
             # vertical locks at the back
             grow += 0.006 * math.cos(math.radians(yaw * 9)) * t if 0 < i <= bands else 0
             y = math.radians(yaw)
@@ -167,6 +173,35 @@ def _hair(m, c):
             at = HEAD_CENTRE + Vector((0.16 * sign, 0.03, 0.2))
             m.ellipsoid(at, (0.075, 0.075, 0.07), on, c.hair, 12, 8)
             m.ellipsoid(at - Vector((0.028 * sign, 0, 0.035)), (0.062, 0.062, 0.03), on, c.trim, 12, 6)
+    if c.hair_style == "topknot":
+        at = HEAD_CENTRE + Vector((0, 0.02, 0.235))
+        m.ellipsoid(at, (0.078, 0.078, 0.052), on, c.hair, 12, 8)
+        m.ellipsoid(at - Vector((0, 0, 0.034)), (0.07, 0.07, 0.02), on, c.trim, 12, 4)
+    if c.hair_style == "ponytail":
+        start = HEAD_CENTRE + Vector((0, 0.2, 0.1))
+        m.ellipsoid(start, (0.05, 0.05, 0.04), on, c.trim, 10, 4)
+        m.tube(
+            [
+                (start, 0.05, 0.05, on, c.hair),
+                (start + Vector((0, 0.07, -0.04)), 0.058, 0.058, on, c.hair),
+                (start + Vector((0, 0.11, -0.15)), 0.046, 0.046, on, c.hair),
+                (start + Vector((0, 0.10, -0.27)), 0.016, 0.016, on, c.hair),
+            ],
+            8,
+        )
+    if c.hair_style == "pigtails":
+        for sign in (1, -1):
+            top = HEAD_CENTRE + Vector((0.235 * sign, 0.03, 0.05))
+            m.ellipsoid(top, (0.036, 0.036, 0.03), on, c.trim, 8, 4)
+            m.tube(
+                [
+                    (top, 0.04, 0.04, on, c.hair),
+                    (top + Vector((0.035 * sign, 0, -0.06)), 0.058, 0.058, on, c.hair),
+                    (top + Vector((0.04 * sign, 0, -0.16)), 0.034, 0.034, on, c.hair),
+                    (top + Vector((0.035 * sign, 0, -0.22)), 0.008, 0.008, on, c.hair),
+                ],
+                8,
+            )
 
 
 def _hat(m, c):
@@ -296,10 +331,114 @@ def _leg(m, c, side, sign):
     )
 
 
+# --- Things held and worn. Props are built upright in their own frame: x left, y back, z up,
+# origin in the palm. `Pose.prop` then keeps them at the angle you ask for. ---
+
+
+def _apron(m, c):
+    """A bib apron that follows the front of the shirt from the chest to the knees, wider at the bottom,
+    with a neck strap and a tie round the waist."""
+    chest, both, spine, low, hips = {"chest": 1}, {"spine": 1, "chest": 1}, {"spine": 1}, {"spine": 1, "hips": 1}, {"hips": 1}
+    # (height, half depth, half width of the body there, half width of the apron, bone weights)
+    profile = [
+        (0.505, 0.130, 0.147, 0.072, chest),
+        (0.470, 0.136, 0.158, 0.082, both),
+        (0.420, 0.146, 0.169, 0.094, spine),
+        (0.360, 0.152, 0.176, 0.106, spine),
+        (0.300, 0.155, 0.180, 0.118, low),
+        (0.250, 0.153, 0.180, 0.128, hips),
+        (0.215, 0.148, 0.176, 0.134, hips),
+        (0.180, 0.142, 0.172, 0.140, hips),
+        (0.140, 0.134, 0.168, 0.148, hips),
+    ]
+    n = m.count(10, 6)
+    rings, weights = [], []
+    for z, ry, rx, hw, on in profile:
+        ring = []
+        for k in range(n + 1):
+            x = hw * (2 * k / n - 1)
+            ring.append(Vector((x, -ry * math.sqrt(max(0.0, 1 - (x / rx) ** 2)), z)))
+        # the back of the loop is a thin lining behind the front, out of sight
+        edge = ring[0]
+        ring += [Vector((hw * 0.92, edge.y + 0.03, z)), Vector((-hw * 0.92, edge.y + 0.03, z))]
+        rings.append(ring)
+        weights.append(on)
+    m._add(list(reversed(rings)), list(reversed(weights)), [SWATCH[c.apron]] * len(rings), False, False)
+    # lower hem and pocket
+    m.ellipsoid((0, -0.150, 0.275), (0.060, 0.012, 0.036), low, c.trim, 10, 4)
+    # tie round the waist, over the apron
+    m.tube(
+        [((0, 0, 0.262), 0.184, 0.162, low, "deep_red"), ((0, 0, 0.286), 0.184, 0.162, low, "deep_red")],
+        18,
+        caps=(False, False),
+    )
+    # neck strap: from the top corners of the bib over the shoulders to the back
+    for sign in (1, -1):
+        way = [(0.064, -0.126, 0.500), (0.080, -0.096, 0.566), (0.080, -0.010, 0.588), (0.066, 0.070, 0.540)]
+        for p, q in zip(way, way[1:]):
+            m.tube(
+                [((p[0] * sign, p[1], p[2]), 0.007, 0.007, chest, c.apron), ((q[0] * sign, q[1], q[2]), 0.007, 0.007, chest, c.apron)],
+                5,
+            )
+
+
+def _pinwheel(m):
+    m.tube(
+        [((0, 0, -0.09), 0.011, 0.011, {}, "wood_brown"), ((0, 0, 0.30), 0.011, 0.011, {}, "wood_brown")],
+        6,
+    )
+    hub = Vector((0, -0.012, 0.30))
+    for k, swatch in enumerate(("lantern_red", "gold", "jade", "amber_light")):
+        angle = math.radians(90 * k + 25)
+        out = Vector((math.sin(angle), 0, math.cos(angle)))
+        side = Vector((out.z, 0, -out.x))
+        petal = Quaternion((0, 1, 0), angle) @ Quaternion((0, 0, 1), math.radians(-18))
+        m.ellipsoid(hub + out * 0.062 + side * 0.018, (0.036, 0.006, 0.064), {}, swatch, 10, 6, petal)
+    m.ellipsoid(hub + Vector((0, -0.01, 0)), (0.019, 0.015, 0.019), {}, "gold", 8, 6)
+
+
+def _lantern(m):
+    m.tube(
+        [((0, 0, -0.09), 0.011, 0.011, {}, "wood_brown"), ((0, 0, 0.19), 0.011, 0.011, {}, "wood_brown")],
+        6,
+    )
+    m.ellipsoid((0, 0, 0.29), (0.092, 0.092, 0.088), {}, "lantern_red", 14, 8)
+    m.ellipsoid((0, 0, 0.372), (0.05, 0.05, 0.016), {}, "gold", 12, 4)
+    m.ellipsoid((0, 0, 0.206), (0.05, 0.05, 0.016), {}, "gold", 12, 4)
+    m.ellipsoid((0, 0, 0.395), (0.016, 0.016, 0.016), {}, "gold", 8, 4)
+    m.ellipsoid((0, 0, 0.29), (0.096, 0.096, 0.016), {}, "gold", 14, 4)
+
+
+def _ladle(m):
+    """A long handle with a round bowl at the end. The bowl opens towards -y, which is up once the handle points forward."""
+    m.tube(
+        [
+            ((0, 0, 0.07), 0.014, 0.014, {}, "wood_brown"),
+            ((0, 0, -0.10), 0.012, 0.012, {}, "wood_brown"),
+            ((0, 0, -0.13), 0.010, 0.010, {}, "roof_slate"),
+            ((0, 0, -0.16), 0.010, 0.010, {}, "roof_slate"),
+        ],
+        7,
+    )
+    m.ellipsoid((0, 0, -0.210), (0.058, 0.040, 0.058), {}, "roof_slate", 12, 7)
+    m.ellipsoid((0, -0.027, -0.210), (0.047, 0.013, 0.047), {}, "cloth_dark", 10, 4)
+
+
+PROPS = {"pinwheel": _pinwheel, "lantern": _lantern, "ladle": _ladle}
+
+
+def _held(m, c):
+    grip = (SHOULDER + ARM_DIRECTION * (UPPER_ARM + LOWER_ARM + PALM)) * Vector((-1, 1, 1))
+    matrix = Matrix.Translation(grip) @ Matrix.Rotation(math.radians(90), 4, "X")
+    with m.placed(matrix, lambda weights: {"hand_R": 1}):
+        PROPS[c.holds](m)
+
+
 def build_character(c, material):
     """Make the mesh, the skeleton and the hand socket. Returns (armature, mesh object)."""
     scale = c.height / BASE_HEIGHT
-    m = MeshBuilder(scale, c.detail)
+    at = Vector((c.at, 0, 0))
+    m = MeshBuilder(scale, c.detail, at)
     _head(m, c)
     _hair(m, c)
     if c.hat:
@@ -308,23 +447,33 @@ def build_character(c, material):
     for side, sign in (("L", 1), ("R", -1)):
         _arm(m, c, side, sign)
         _leg(m, c, side, sign)
+    if c.apron != "none":
+        _apron(m, c)
+    if c.holds != "none":
+        _held(m, c)
     body = m.build(f"{c.name}_mesh", [material])
+    for group in body.vertex_groups:
+        group.name = c.prefix + group.name
 
     armature = bpy.data.objects.new(c.name, bpy.data.armatures.new(c.name))
     bpy.context.collection.objects.link(armature)
     bpy.context.view_layer.objects.active = armature
     bpy.ops.object.mode_set(mode="EDIT")
     for name, (parent, head, tail) in _bones().items():
-        bone = armature.data.edit_bones.new(name)
-        bone.head, bone.tail = Vector(head) * scale, Vector(tail) * scale
+        bone = armature.data.edit_bones.new(c.prefix + name)
+        bone.head, bone.tail = Vector(head) * scale + at, Vector(tail) * scale + at
         if parent:
-            bone.parent = armature.data.edit_bones[parent]
+            bone.parent = armature.data.edit_bones[c.prefix + parent]
     bpy.ops.object.mode_set(mode="OBJECT")
     for bone in armature.pose.bones:
         bone.rotation_mode = "QUATERNION"
 
+    armature["prefix"] = c.prefix
+    armature["at"] = c.at
     body.parent = armature
     body.modifiers.new("skeleton", "ARMATURE").object = armature
+    if c.prefix:
+        return armature, body  # the hand socket belongs to the first person in a file
 
     # A prop standing upright on its own points forward when the arm hangs, so it
     # points up once the forearm is raised.
@@ -332,7 +481,7 @@ def build_character(c, material):
     bpy.context.collection.objects.link(socket)
     socket.parent, socket.parent_type, socket.parent_bone = armature, "BONE", "hand_R"
     bpy.context.view_layer.update()
-    grip = (SHOULDER + ARM_DIRECTION * (UPPER_ARM + LOWER_ARM + PALM)) * Vector((-1, 1, 1)) * scale
+    grip = (SHOULDER + ARM_DIRECTION * (UPPER_ARM + LOWER_ARM + PALM)) * Vector((-1, 1, 1)) * scale + at
     socket.matrix_world = Matrix.Translation(grip) @ Matrix.Rotation(math.radians(90), 4, "X")
     return armature, body
 
@@ -393,6 +542,7 @@ def _quaternion(turn):
 
 
 def _apply(armature, pose, scale):
+    prefix = armature["prefix"]
     turns = {name: _quaternion(pose.turns.get(name, (0, 0, 0))) for name in BONES}
     if pose.prop:
         arm = Quaternion()
@@ -403,9 +553,9 @@ def _apply(armature, pose, scale):
         turns["hand_R"] = arm.inverted() @ wanted
     for bone in armature.pose.bones:
         rest = bone.bone.matrix_local.to_quaternion()
-        turn = turns[bone.name]
-        bone.rotation_quaternion = rest.inverted() @ turn @ rest
-        if bone.name == "hips":
+        name = bone.name.removeprefix(prefix)
+        bone.rotation_quaternion = rest.inverted() @ turns[name] @ rest
+        if name == "hips":
             bone.location = rest.inverted() @ (Vector((pose.left, -pose.forward, pose.up)) * scale)
 
 
@@ -417,37 +567,107 @@ def _lowest(body):
     return low
 
 
-def add_clip(armature, body, name, frames, pose_at, height):
-    """Key every frame of a clip. `pose_at(t)` returns the Pose at t = 0..1.
-
-    The body is set on the ground each frame, and `pose.up` lifts it from there.
-    """
+def stand(armature, body, pose, height):
+    """Pose the model, on the ground; `pose.up` lifts it from there."""
     scale = height / BASE_HEIGHT
+    lift, pose.up = pose.up, 0.0
+    _apply(armature, pose, scale)
+    bpy.context.view_layer.update()
+    pose.up = lift - _lowest(body) / scale
+    _apply(armature, pose, scale)
+
+
+def _key(armature, frame, last):
+    """Key the pose as it is now. `last` remembers the previous frame's turns, to keep them from flipping."""
+    for bone in armature.pose.bones:
+        q = bone.rotation_quaternion
+        if bone.name in last and last[bone.name].dot(q) < 0:
+            bone.rotation_quaternion = -q
+        last[bone.name] = bone.rotation_quaternion.copy()
+        bone.keyframe_insert("rotation_quaternion", frame=frame)
+    armature.pose.bones[armature["prefix"] + "hips"].keyframe_insert("location", frame=frame)
+
+
+def _start_clip(armature, name):
     armature.animation_data_create()
     action = bpy.data.actions.new(name)
     armature.animation_data.action = action
-    hips = armature.pose.bones["hips"]
-    last = {}
-    for frame in range(frames + 1):
-        pose = pose_at(frame / frames)
-        lift, pose.up = pose.up, 0.0
-        _apply(armature, pose, scale)
-        bpy.context.view_layer.update()
-        pose.up = lift - _lowest(body) / scale
-        _apply(armature, pose, scale)
-        for bone in armature.pose.bones:
-            q = bone.rotation_quaternion
-            if bone.name in last and last[bone.name].dot(q) < 0:
-                bone.rotation_quaternion = -q
-            last[bone.name] = bone.rotation_quaternion.copy()
-            bone.keyframe_insert("rotation_quaternion", frame=frame)
-        hips.keyframe_insert("location", frame=frame)
+
+
+def _finish_clip(armature, name):
+    action = armature.animation_data.action
     armature.animation_data.action = None
     track = armature.animation_data.nla_tracks.new()
     track.name = name
     strip = track.strips.new(name, 0, action)
     strip.name = name
     track.mute = True
+
+
+def add_clip(armature, body, name, frames, pose_at, height):
+    """Key every frame of a clip. `pose_at(t)` returns the Pose at t = 0..1.
+
+    The body is set on the ground each frame, and `pose.up` lifts it from there.
+    """
+    _start_clip(armature, name)
+    last = {}
+    for frame in range(frames + 1):
+        stand(armature, body, pose_at(frame / frames), height)
+        _key(armature, frame, last)
+    _finish_clip(armature, name)
+
+
+def palm(armature, side, height):
+    """Where the middle of a palm is now, in metres."""
+    scale = height / BASE_HEIGHT
+    mirror = Vector((1 if side == "L" else -1, 1, 1))
+    rest = (SHOULDER + ARM_DIRECTION * (UPPER_ARM + LOWER_ARM + PALM)) * mirror * scale + Vector((armature["at"], 0, 0))
+    bone = armature.pose.bones[f"{armature['prefix']}hand_{side}"]
+    return armature.matrix_world @ (bone.matrix @ (bone.bone.matrix_local.inverted() @ rest))
+
+
+def hold_at(armature, body, pose, height, side, target):
+    """Set the arm of `pose` so the palm lands on `target` (metres, in the world), and pose the body that way."""
+    scale = height / BASE_HEIGHT
+    left, forward, up = (target.x - armature["at"]) / scale, -target.y / scale, target.z / scale
+    lift = pose.up
+    for _ in range(8):
+        pose.reach(side, left, forward, up)
+        pose.up = lift
+        stand(armature, body, pose, height)
+        bpy.context.view_layer.update()
+        miss = (target - palm(armature, side, height)) / scale
+        if miss.length < 1e-4:
+            break
+        left, forward, up = left + miss.x, forward - miss.y, up + miss.z
+
+
+def add_pair_clip(first, second, name, frames, first_at, second_at, hands):
+    """Key one clip on two people who hold hands. Each of `first` and `second` is (armature, body, height).
+
+    `second_at(t)` is a Pose with the arm that holds already set; `first_at(t)` is a Pose without that arm:
+    its hand is put wherever the second person's palm is. `hands` = (side of the first, side of the second).
+    Returns the largest distance between the two palms, in metres.
+    """
+    (a, a_body, a_height), (b, b_body, b_height) = first, second
+    for armature in (a, b):
+        _start_clip(armature, name)
+    last_a, last_b = {}, {}
+    worst = 0.0
+    for frame in range(frames + 1):
+        t = frame / frames
+        stand(b, b_body, second_at(t), b_height)
+        bpy.context.view_layer.update()
+        target = palm(b, hands[1], b_height)
+        pose = first_at(t)
+        hold_at(a, a_body, pose, a_height, hands[0], target)
+        bpy.context.view_layer.update()
+        worst = max(worst, (palm(a, hands[0], a_height) - palm(b, hands[1], b_height)).length)
+        _key(a, frame, last_a)
+        _key(b, frame, last_b)
+    for armature in (a, b):
+        _finish_clip(armature, name)
+    return worst
 
 
 def show_clip(armature, name, frame):

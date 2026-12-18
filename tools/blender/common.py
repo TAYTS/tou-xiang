@@ -2,6 +2,7 @@
 
 import json
 import math
+from contextlib import contextmanager
 import struct
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ PALETTE = [
     ("amber_light", "ff9a3c"),
     ("jade", "3f9b7a"),
     ("roof_slate", "4b4f57"),
-    ("stone_warm", "8a5a3a"),
+    ("pink", "f28aa0"),
     ("stone_dark", "7a4a2e"),
     ("wall_cream", "f3e6d3"),
     ("wood_brown", "5c3a26"),
@@ -123,12 +124,32 @@ def ember_material():
 class MeshBuilder:
     """Collects simple rounded parts into one mesh. Each vertex has bone weights, each face a swatch."""
 
-    def __init__(self, scale=1.0, detail=1.0):
-        """`detail` below 1 uses fewer sides per part, for models with a small triangle budget."""
+    def __init__(self, scale=1.0, detail=1.0, origin=(0.0, 0.0, 0.0)):
+        """`detail` below 1 uses fewer sides per part, for models with a small triangle budget.
+
+        `origin` (metres) is where the person stands: every point is moved there after scaling.
+        """
         self.scale = scale
         self.detail = detail
+        self.origin = Vector(origin)
         self.verts, self.weights = [], []
         self.faces, self.swatches, self.materials = [], [], []
+        self._matrix = None  # set by `placed`
+        self._rigid = None
+
+    @contextmanager
+    def placed(self, matrix, rigid=None, detail=None):
+        """Build parts somewhere else: points go through `matrix` (in 1.1 m units, before scaling).
+
+        `rigid(weights)` replaces each part's bone weights; `detail` replaces the level of detail.
+        """
+        saved = self._matrix, self._rigid, self.detail
+        self._matrix, self._rigid = matrix, rigid
+        self.detail = detail if detail is not None else self.detail
+        try:
+            yield
+        finally:
+            self._matrix, self._rigid, self.detail = saved
 
     def count(self, n, least):
         """`n` sides or bands at this level of detail; parts that start under `least` stay as they are."""
@@ -139,7 +160,11 @@ class MeshBuilder:
         starts = []
         for ring, weight in zip(rings, weights):
             starts.append(len(self.verts))
-            self.verts += [tuple(Vector(p) * self.scale) for p in ring]
+            if self._matrix is None:
+                self.verts += [tuple(Vector(p) * self.scale + self.origin) for p in ring]
+            else:
+                self.verts += [tuple((self._matrix @ Vector(p)) * self.scale + self.origin) for p in ring]
+                weight = self._rigid(weight) if self._rigid else weight
             self.weights += [weight] * len(ring)
 
         def face(indices, swatch):
@@ -303,8 +328,14 @@ def read_accessor(gltf, blob, index):
     return [struct.unpack_from(f"<{width}f", blob, start + i * stride) for i in range(accessor["count"])]
 
 
-def check_glb(path, max_tris, materials, bones=(), clips=(), loops=(), height=None):
-    """Compare the exported file with the asset contract, write stats.md, and stop on a mismatch."""
+def check_glb(
+    path, max_tris, materials, bones=(), clips=(), loops=(), height=None, skeletons=("",), heights=None, max_width=None, centred=None
+):
+    """Compare the exported file with the asset contract, write stats.md, and stop on a mismatch.
+
+    One person per file by default. A file with several people passes `skeletons` (the bone-name prefix of each,
+    "" for the first), `heights` ({mesh name: height}), `max_width` and `centred` (how far the middle may be off the origin).
+    """
     gltf, blob = _read_glb(path)
     problems = []
 
@@ -320,7 +351,13 @@ def check_glb(path, max_tris, materials, bones=(), clips=(), loops=(), height=No
 
     nodes = gltf["nodes"]
     joints = [nodes[j]["name"] for s in gltf.get("skins", []) for j in s["joints"]]
-    expect("bones", sorted(joints), sorted(bones))
+    expect("bones", sorted(joints), sorted(prefix + b for prefix in skeletons for b in bones))
+
+    def base_name(bone):
+        for prefix in skeletons:
+            if prefix and bone.startswith(prefix):
+                return bone[len(prefix) :]
+        return bone
 
     bounds = [gltf["accessors"][p["attributes"]["POSITION"]] for p in primitives]
     low = [min(b["min"][i] for b in bounds) for i in range(3)]
@@ -330,6 +367,24 @@ def check_glb(path, max_tris, materials, bones=(), clips=(), loops=(), height=No
             problems.append(f"height {high[1]:.3f} m, expected {height} ± 0.05")
         if abs(low[1]) > 0.005:
             problems.append(f"lowest point at {low[1]:.3f} m, expected the ground")
+    parts = []
+    for mesh in gltf["meshes"]:
+        boxes = [gltf["accessors"][p["attributes"]["POSITION"]] for p in mesh["primitives"]]
+        top, bottom = max(b["max"][1] for b in boxes), min(b["min"][1] for b in boxes)
+        part_tris = sum(gltf["accessors"][p["indices"]]["count"] for p in mesh["primitives"]) // 3
+        parts.append(f"{mesh['name']} {part_tris} triangles, {top:.2f} m high")
+        wanted = (heights or {}).get(mesh["name"])
+        if wanted is not None and abs(top - wanted) > 0.05:
+            problems.append(f"{mesh['name']} height {top:.3f} m, expected {wanted} ± 0.05")
+        if wanted is not None and abs(bottom) > 0.005:
+            problems.append(f"{mesh['name']} lowest point at {bottom:.3f} m, expected the ground")
+    for name in heights or {}:
+        if name not in [m["name"] for m in gltf["meshes"]]:
+            problems.append(f"no mesh named {name}")
+    if max_width is not None and high[0] - low[0] > max_width:
+        problems.append(f"width {high[0] - low[0]:.3f} m, at most {max_width}")
+    if centred is not None and abs((high[0] + low[0]) / 2) > centred:
+        problems.append(f"the middle is {(high[0] + low[0]) / 2:.3f} m off the origin, at most {centred}")
     for node in nodes:
         if "mesh" in node and any(k in node for k in ("translation", "rotation", "scale")):
             problems.append(f"{node['name']} has a transform that is not applied")
@@ -342,7 +397,7 @@ def check_glb(path, max_tris, materials, bones=(), clips=(), loops=(), height=No
         for channel in animation["channels"]:
             sampler = animation["samplers"][channel["sampler"]]
             length = max(length, gltf["accessors"][sampler["input"]]["max"][0])
-            bone, kind = nodes[channel["target"]["node"]]["name"], channel["target"]["path"]
+            bone, kind = base_name(nodes[channel["target"]["node"]]["name"]), channel["target"]["path"]
             rows = read_accessor(gltf, blob, sampler["output"])
             moves = any(abs(a - b) > 1e-4 for row in rows for a, b in zip(row, rows[0]))
             if moves and (kind == "scale" or bone == "root" or (kind == "translation" and bone != "hips")):
@@ -364,7 +419,8 @@ def check_glb(path, max_tris, materials, bones=(), clips=(), loops=(), height=No
         f"- Materials: {', '.join(materials)}\n"
         f"- Size (x, y, z): {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m\n"
         f"- File size: {path.stat().st_size / 1024:.0f} kB, uncompressed\n"
-        f"- instanced: no\n"
+        + ("".join(f"- Part: {line}\n" for line in parts) if heights else "")
+        + f"- instanced: no\n"
     )
     if problems:
         raise SystemExit(f"{path.name} breaks the contract:\n  " + "\n  ".join(problems))
@@ -376,6 +432,12 @@ def check_glb(path, max_tris, materials, bones=(), clips=(), loops=(), height=No
 
 def setup_pictures(size=(480, 560)):
     scene = bpy.context.scene
+    # no date, time or other render metadata in the PNG, so a rebuilt model gives the same picture
+    scene.render.use_stamp = False
+    for flag in (
+        "date time render_time frame frame_range memory hostname camera lens scene marker filename sequencer_strip note"
+    ).split():
+        setattr(scene.render, f"use_stamp_{flag}", False)
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.view_settings.view_transform = "Standard"
