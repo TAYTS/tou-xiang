@@ -2,7 +2,7 @@
 id: TX-9
 title: Build the 闪身步 dancer with shout and slide clips
 type: story
-status: in_review
+status: done
 priority: p0
 points: 3
 assignee: agent:claude
@@ -13,8 +13,9 @@ rank: i01t
 model: sonnet
 effort: high
 created: 2026-12-18T10:26:27Z
-updated: 2026-12-18T12:35:34Z
+updated: 2026-12-18T12:36:15Z
 started: 2026-12-18T11:09:38Z
+completed: 2026-12-18T12:36:15Z
 ---
 
 The dancer shouts 闪身步!, then snaps from standing into a very wide sliding straddle with a waist twist and both arms swinging low across the body, gliding one lane sideways in about 0.25 s, then recovers with its own side's clip. Clips run in place; the game moves the dancer between lanes. The slide is the hardest clip, and the person reviews it before it is used.
