@@ -343,12 +343,23 @@ def check_glb(
     extra_bones=(),
     max_part_tris=None,
     max_seconds=None,
+    instanced=False,
+    inside=None,
+    exactly=None,
+    one_mesh=False,
+    notes=(),
+    max_texture=None,
 ):
     """Compare the exported file with the asset contract, write stats.md, and stop on a mismatch.
 
     One person per file by default. A file with several people passes `skeletons` (the bone-name prefix of each,
     "" for the first), `heights` ({mesh name: height}), `max_width` and `centred` (how far the middle may be off the origin).
     `extra_bones` are bones outside those skeletons, `max_part_tris` caps each mesh, `max_seconds` caps clips ({name: seconds}).
+
+    Static models (no rig, no clips) also pass `inside` ({"x": (low, high), ...}, in glTF axes, the whole model stays within),
+    `exactly` (the model spans exactly that, e.g. a street piece), `one_mesh` and `instanced` (one mesh, one material, no rig);
+    `notes` are lines for stats.md (facing, origin). `max_texture` (px) is for a file with its own texture (the lantern):
+    exactly one embedded PNG, no larger than that.
     """
     gltf, blob = _read_glb(path)
     problems = []
@@ -401,6 +412,29 @@ def check_glb(
         problems.append(f"width {high[0] - low[0]:.3f} m, at most {max_width}")
     if centred is not None and abs((high[0] + low[0]) / 2) > centred:
         problems.append(f"the middle is {(high[0] + low[0]) / 2:.3f} m off the origin, at most {centred}")
+    for axis, (lowest, highest) in (inside or {}).items():
+        i = "xyz".index(axis)
+        if low[i] < lowest - 1e-4 or high[i] > highest + 1e-4:
+            problems.append(f"{axis} runs from {low[i]:.3f} to {high[i]:.3f} m, must stay within {lowest} to {highest}")
+    for axis, (lowest, highest) in (exactly or {}).items():
+        i = "xyz".index(axis)
+        if abs(low[i] - lowest) > 1e-3 or abs(high[i] - highest) > 1e-3:
+            problems.append(f"{axis} runs from {low[i]:.3f} to {high[i]:.3f} m, expected exactly {lowest} to {highest}")
+    if (one_mesh or instanced) and len(gltf["meshes"]) != 1:
+        problems.append(f"{len(gltf['meshes'])} meshes, expected exactly one")
+    if instanced and (gltf.get("skins") or gltf.get("animations")):
+        problems.append("an instanced model has no rig and no clips")
+    if max_texture is not None:
+        images = gltf.get("images", [])
+        if len(images) != 1:
+            problems.append(f"{len(images)} textures, expected exactly one")
+        for image in images:
+            view = gltf["bufferViews"][image["bufferView"]]
+            start = view.get("byteOffset", 0)
+            png = blob[start : start + view["byteLength"]]
+            width, height = struct.unpack_from(">II", png, 16)
+            if png[:8] != b"\x89PNG\r\n\x1a\n" or width > max_texture or height > max_texture:
+                problems.append(f"texture is {width} x {height} px, at most {max_texture} x {max_texture} as a PNG")
     for node in nodes:
         if "mesh" in node and any(k in node for k in ("translation", "rotation", "scale")):
             problems.append(f"{node['name']} has a transform that is not applied")
@@ -439,7 +473,8 @@ def check_glb(
         f"- Size (x, y, z): {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m\n"
         f"- File size: {path.stat().st_size / 1024:.0f} kB, uncompressed\n"
         + ("".join(f"- Part: {line}\n" for line in parts) if heights else "")
-        + f"- instanced: no\n"
+        + f"- instanced: {'yes' if instanced else 'no'}\n"
+        + "".join(f"- {line}\n" for line in notes)
     )
     if problems:
         raise SystemExit(f"{path.name} breaks the contract:\n  " + "\n  ".join(problems))
