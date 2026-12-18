@@ -1,0 +1,4 @@
+{"v":1,"id":"01MA492EZZ4AHR4VAZTRDVG2MN","ts":"2026-12-18T09:52:29Z","actor":"tayts","kind":"board_created","data":{"key":"TX","name":"tou-xiang"}}
+{"v":1,"id":"01MA49BNRNBEMXTF80KRAVQF1H","ts":"2026-12-18T09:57:31Z","actor":"tayts","kind":"config_changed","data":{"setting":"conductor.on_approve","old_value":"pr","new_value":"merge"}}
+{"v":1,"id":"01MA49CXF82QRHMQYR9VD86G4W","ts":"2026-12-18T09:58:11Z","actor":"tayts","kind":"config_changed","data":{"setting":"routing","old_value":[{"agent":"claude"}],"new_value":[{"agent":"claude"},{"agent":"claude","model":"sonnet 5.5"}]}}
+{"v":1,"id":"01MA49DA16D79DGE13N56Q9SQC","ts":"2026-12-18T09:58:24Z","actor":"tayts","kind":"config_changed","data":{"setting":"routing","old_value":[{"agent":"claude"},{"agent":"claude","model":"sonnet 5.5"}],"new_value":[{"agent":"claude","model":"sonnet 5.5"}]}}
