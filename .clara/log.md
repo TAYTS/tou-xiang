@@ -1,0 +1,21 @@
+---
+tags: [log]
+---
+# Log of tou-xiang
+
+What was added to the brain, and when, newest last. Each entry starts
+`## [date] kind | title`, so `grep "^## \[" log.md | tail -5` lists the latest.
+
+## [2026-12-18] phase | Sprint 1: Art
+
+## [2026-12-18] phase | Sprint 2: Put it together
+
+## [2026-12-18] phase | Sprint 3: Playtest and launch
+
+## [2026-12-18] meeting | Sprint 1: Art planning
+
+## [2026-12-18] conversation | TX-8 Build the street characters with the chibi generator
+
+## [2026-12-18] conversation | TX-31 Rename stone_warm to pink in the game's colour list, and keep it in step with the palette
+
+## [2026-12-18] conversation | TX-32 Keep Clara's generated files out of the Prettier check so the build passes

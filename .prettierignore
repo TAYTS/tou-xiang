@@ -8,3 +8,11 @@ PLAN.html
 docs
 public/assets
 tools/blender
+
+# Written by tools, not by hand
+.clara/
+.agents/
+.claude/
+.mcp.json
+AGENTS.md
+CLAUDE.md
