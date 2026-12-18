@@ -21,3 +21,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-18] conversation | TX-32 Keep Clara's generated files out of the Prettier check so the build passes
 
 ## [2026-12-18] conversation | TX-9 Build the 闪身步 dancer with shout and slide clips
+
+## [2026-12-18] conversation | TX-10 Build the lion dance pair

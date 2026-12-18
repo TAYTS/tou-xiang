@@ -329,12 +329,26 @@ def read_accessor(gltf, blob, index):
 
 
 def check_glb(
-    path, max_tris, materials, bones=(), clips=(), loops=(), height=None, skeletons=("",), heights=None, max_width=None, centred=None
+    path,
+    max_tris,
+    materials,
+    bones=(),
+    clips=(),
+    loops=(),
+    height=None,
+    skeletons=("",),
+    heights=None,
+    max_width=None,
+    centred=None,
+    extra_bones=(),
+    max_part_tris=None,
+    max_seconds=None,
 ):
     """Compare the exported file with the asset contract, write stats.md, and stop on a mismatch.
 
     One person per file by default. A file with several people passes `skeletons` (the bone-name prefix of each,
     "" for the first), `heights` ({mesh name: height}), `max_width` and `centred` (how far the middle may be off the origin).
+    `extra_bones` are bones outside those skeletons, `max_part_tris` caps each mesh, `max_seconds` caps clips ({name: seconds}).
     """
     gltf, blob = _read_glb(path)
     problems = []
@@ -351,7 +365,7 @@ def check_glb(
 
     nodes = gltf["nodes"]
     joints = [nodes[j]["name"] for s in gltf.get("skins", []) for j in s["joints"]]
-    expect("bones", sorted(joints), sorted(prefix + b for prefix in skeletons for b in bones))
+    expect("bones", sorted(joints), sorted([prefix + b for prefix in skeletons for b in bones] + list(extra_bones)))
 
     def base_name(bone):
         for prefix in skeletons:
@@ -373,6 +387,8 @@ def check_glb(
         top, bottom = max(b["max"][1] for b in boxes), min(b["min"][1] for b in boxes)
         part_tris = sum(gltf["accessors"][p["indices"]]["count"] for p in mesh["primitives"]) // 3
         parts.append(f"{mesh['name']} {part_tris} triangles, {top:.2f} m high")
+        if max_part_tris is not None and part_tris > max_part_tris:
+            problems.append(f"{mesh['name']}: {part_tris} triangles, budget {max_part_tris} per mesh")
         wanted = (heights or {}).get(mesh["name"])
         if wanted is not None and abs(top - wanted) > 0.05:
             problems.append(f"{mesh['name']} height {top:.3f} m, expected {wanted} ± 0.05")
@@ -406,6 +422,9 @@ def check_glb(
                 gap = max(abs(a - b) for a, b in zip(rows[0], rows[-1]))
                 if gap > 1e-3:
                     problems.append(f"{animation['name']}: {bone} {kind} does not loop ({gap:.4f})")
+        limit = (max_seconds or {}).get(animation["name"])
+        if limit is not None and length > limit + 1e-6:
+            problems.append(f"{animation['name']}: {length:.3f} s, at most {limit}")
         clip_lines.append(f"`{animation['name']}` {length:.2f} s" + (" (loop)" if animation["name"] in loops else ""))
 
     folder = OUT / path.stem

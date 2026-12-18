@@ -779,3 +779,13 @@ def blend(t, *keys):
 
 def seconds(s):
     return round(s * FPS)
+
+
+def bone_layout():
+    """name -> (parent, head, tail) of the 18 human bones, for a 1.1 m person standing at the origin."""
+    return _bones()
+
+
+def turn_quaternion(turn):
+    """A (pitch, roll, yaw) in degrees, or a Quaternion, as a Quaternion."""
+    return _quaternion(turn)
