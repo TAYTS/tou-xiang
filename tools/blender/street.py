@@ -11,6 +11,17 @@ def wave(t, cycles=1.0, shift=0.0):
     return math.sin(2 * math.pi * (t * cycles + shift))
 
 
+def through(t, keys, ease=True):
+    """The Pose at time t between `keys`, a list of (time, Pose) in time order; it eases in and out of each key."""
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (t0, a), (t1, b) in zip(keys, keys[1:]):
+        if t <= t1:
+            k = (t - t0) / (t1 - t0)
+            return a.mixed(b, k * k * (3 - 2 * k) if ease else k)
+    return keys[-1][1]
+
+
 def plant_feet(p, roll=0.0, yaw=0.0):
     """Undo a turn of the hips in the legs, so the feet stay where they are."""
     for side in "LR":
@@ -38,6 +49,51 @@ def deliver(character, clips, loops, max_tris, picture=("idle", 0), notes=(), wi
     for file, view, clip, frame in extra:
         show_clip(armature, clip, frame)
         take_picture(OUT / character.name / file, VIEWS[view], (0, 0, character.height / 2), width * character.height / 1.1)
+    return armature, body
+
+
+def widest(armature, body, clip, frames):
+    """How far the mesh reaches sideways while `clip` plays: (lowest x, highest x) in metres."""
+    low, high = 0.0, 0.0
+    for frame in range(frames + 1):
+        show_clip(armature, clip, frame)
+        bpy.context.view_layer.update()
+        evaluated = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        mesh = evaluated.to_mesh()
+        xs = [v.co.x for v in mesh.vertices]
+        low, high = min(low, *xs), max(high, *xs)
+        evaluated.to_mesh_clear()
+    return low, high
+
+
+def strip(armature, clip, frames, path, travel=0.0, tiles=6, window=(1.5, 1.5), pixels_per_metre=180, centre_z=0.62):
+    """Six frames of a clip side by side, from the front. The model is moved sideways by `travel` metres in total,
+    in a straight line over the clip, as the game would move it; every tile shows the same stretch of street."""
+    import numpy as np
+
+    width, height = window
+    size = (round(width * pixels_per_metre), round(height * pixels_per_metre))
+    setup_pictures(size=size)
+    images = []
+    scratch = path.with_suffix(".tile.png")
+    for i in range(tiles):
+        frame = round(i * frames / (tiles - 1))
+        armature.location.x = travel * frame / frames
+        show_clip(armature, clip, frame)
+        bpy.context.view_layer.update()
+        take_picture(scratch, VIEWS["front"], (travel / 2, 0, centre_z), width)
+        image = bpy.data.images.load(str(scratch))
+        w, h = image.size
+        images.append(np.array(image.pixels[:], dtype=np.float32).reshape(h, w, 4))
+        bpy.data.images.remove(image)
+    armature.location.x = 0.0
+    scratch.unlink()
+    sheet = bpy.data.images.new("strip", sum(t.shape[1] for t in images), images[0].shape[0], alpha=True)
+    sheet.pixels.foreach_set(np.concatenate(images, axis=1).ravel())
+    sheet.filepath_raw = str(path)
+    sheet.file_format = "PNG"
+    sheet.save()
+    bpy.data.images.remove(sheet)
 
 
 def deliver_pair(name, first, second, clip, max_tris, max_width, loops=("idle",), hands=("L", "R")):

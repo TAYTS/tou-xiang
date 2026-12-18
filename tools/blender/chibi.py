@@ -39,7 +39,9 @@ class Character:
     hat: bool = False  # a round cap in the shirt and trim colours
     back: str = "none"  # picture on the back of the shirt: orange, none
     apron: str = "none"  # colour of an apron over the shirt: any swatch, or none
-    holds: str = "none"  # a thing in the right hand: pinwheel, lantern, ladle, none
+    holds: str = "none"  # a thing in the right hand: pinwheel, lantern, ladle, fan, none
+    headband: str = "none"  # colour of a band round the head with two tails at the back: any swatch, or none
+    sash: str = "none"  # colour of a sash round the waist with a knot at the left hip: any swatch, or none
     at: float = 0.0  # where the person stands along x (metres), for files with more than one
     prefix: str = ""  # put in front of every bone name, for the second person in a file
     detail: float = 1.0  # 1 is about 5,000 triangles, 0.65 fits 3,000, 0.45 fits 2,000
@@ -222,6 +224,56 @@ def _hat(m, c):
     m.surface([ring(56, 0.040), ring(57, 0.054), ring(67, 0.052), ring(68, 0.015)], on, c.trim)
     knob = ring(0, 0.038)[0] + Vector((0, 0, 0.004))
     m.ellipsoid(knob, (0.034, 0.034, 0.022), on, c.trim, 10, 5)
+
+
+def _headband(m, c):
+    """A band across the forehead, tied at the back with a knot and two tails."""
+    on = {"head": 1}
+    tip = Quaternion((1, 0, 0), math.radians(-8))
+    sides = m.count(20, 10)
+
+    def ring(polar, lift):
+        points = []
+        for k in range(sides):
+            y, p = 2 * math.pi * k / sides, math.radians(polar)
+            ray = tip @ Vector((math.sin(y) * math.sin(p), -math.cos(y) * math.sin(p), math.cos(p)))
+            points.append(HEAD_CENTRE + Vector([ray[i] * (HEAD_RADII[i] + lift * (1, 1, 0.8)[i]) for i in range(3)]))
+        return points
+
+    m.surface([ring(62, 0.022), ring(62.5, 0.038), ring(73, 0.038), ring(73.5, 0.022)], on, c.headband)
+    knot = HEAD_CENTRE + tip @ Vector((0, 0.268, 0.075))
+    m.ellipsoid(knot, (0.032, 0.026, 0.03), on, c.headband, 8, 5)
+    for sign in (1, -1):
+        m.tube(
+            [
+                (knot, 0.016, 0.016, on, c.headband),
+                (knot + Vector((0.05 * sign, 0.04, -0.06)), 0.013, 0.013, on, c.headband),
+                (knot + Vector((0.09 * sign, 0.06, -0.15)), 0.006, 0.006, on, c.headband),
+            ],
+            6,
+        )
+
+
+def _sash(m, c):
+    """A wide sash round the waist, over the shirt, knotted at the left hip with two hanging ends."""
+    low = {"spine": 1, "hips": 1}
+    m.tube(
+        [
+            ((0, 0, 0.250), 0.178, 0.150, {"hips": 1}, c.sash),
+            ((0, 0, 0.262), 0.186, 0.157, low, c.sash),
+            ((0, 0, 0.292), 0.187, 0.158, low, c.sash),
+            ((0, 0, 0.304), 0.178, 0.150, {"spine": 1}, c.sash),
+        ],
+        18,
+        caps=(False, False),
+    )
+    knot = Vector((0.115, -0.150, 0.277))
+    m.ellipsoid(knot, (0.034, 0.026, 0.030), {"hips": 1}, c.sash, 8, 5)
+    for end in ((0.150, -0.146, 0.130), (0.095, -0.162, 0.150)):
+        m.tube(
+            [(knot, 0.020, 0.016, {"hips": 1}, c.sash), ((knot + Vector(end)) / 2, 0.020, 0.012, {"hips": 1}, c.sash), (Vector(end), 0.012, 0.008, {"hips": 1}, c.sash)],
+            6,
+        )
 
 
 def _body(m, c):
@@ -424,7 +476,24 @@ def _ladle(m):
     m.ellipsoid((0, -0.027, -0.210), (0.047, 0.013, 0.047), {}, "cloth_dark", 10, 4)
 
 
-PROPS = {"pinwheel": _pinwheel, "lantern": _lantern, "ladle": _ladle}
+def _fan(m):
+    """An open fan, flat to the front, with a gold edge, a medallion and a red ribbon hanging from the handle."""
+    m.tube([((0, 0, -0.06), 0.012, 0.012, {}, "wood_brown"), ((0, 0, 0.08), 0.012, 0.012, {}, "wood_brown")], 6)
+    m.ellipsoid((0, 0.007, 0.190), (0.150, 0.006, 0.130), {}, "gold", 14, 7)
+    m.ellipsoid((0, 0, 0.190), (0.132, 0.008, 0.112), {}, "lantern_red", 14, 7)
+    m.ellipsoid((0, -0.006, 0.150), (0.036, 0.007, 0.036), {}, "gold", 8, 5)
+    m.tube(
+        [
+            ((0, 0, -0.05), 0.012, 0.010, {}, "lantern_red"),
+            ((0.03, 0.02, -0.13), 0.011, 0.008, {}, "lantern_red"),
+            ((-0.01, 0.03, -0.22), 0.009, 0.006, {}, "lantern_red"),
+            ((0.02, 0.03, -0.30), 0.004, 0.003, {}, "lantern_red"),
+        ],
+        5,
+    )
+
+
+PROPS = {"pinwheel": _pinwheel, "lantern": _lantern, "ladle": _ladle, "fan": _fan}
 
 
 def _held(m, c):
@@ -443,10 +512,14 @@ def build_character(c, material):
     _hair(m, c)
     if c.hat:
         _hat(m, c)
+    if c.headband != "none":
+        _headband(m, c)
     _body(m, c)
     for side, sign in (("L", 1), ("R", -1)):
         _arm(m, c, side, sign)
         _leg(m, c, side, sign)
+    if c.sash != "none":
+        _sash(m, c)
     if c.apron != "none":
         _apron(m, c)
     if c.holds != "none":
@@ -499,6 +572,20 @@ class Pose:
         self.prop = None  # (pitch, roll) of the thing in the right hand, from upright, whatever the arm does
         self.forward = self.left = self.up = 0.0  # metres the hips move, for a 1.1 m person
 
+    def mixed(self, other, k):
+        """The pose `k` of the way from this one (k = 0) to `other` (k = 1)."""
+        out = Pose()
+        for bone in BONES:
+            a = _quaternion(self.turns.get(bone, (0, 0, 0)))
+            b = _quaternion(other.turns.get(bone, (0, 0, 0)))
+            out.turns[bone] = a.slerp(b if a.dot(b) >= 0 else -b, k)
+        if self.prop and other.prop:
+            out.prop = tuple(x + (y - x) * k for x, y in zip(self.prop, other.prop))
+        else:
+            out.prop = other.prop if k > 0.5 else self.prop
+        out.forward, out.left, out.up = (x + (y - x) * k for x, y in zip((self.forward, self.left, self.up), (other.forward, other.left, other.up)))
+        return out
+
     def turn(self, bone, pitch=0.0, roll=0.0, yaw=0.0):
         if bone not in BONES:
             raise KeyError(bone)
@@ -510,7 +597,7 @@ class Pose:
         self.turn(f"upper_arm_{side}", -swing, -out * s, -twist * s)
         self.turn(f"lower_arm_{side}", -elbow, 0, -inward * s)
 
-    def reach(self, side, left, forward, up, elbow_out=0.6):
+    def reach(self, side, left, forward, up, elbow_out=0.6, elbow_back=0.3):
         """Put the palm at a point, measured with the chest upright, and bend the elbow to suit."""
         mirror = Vector((1 if side == "L" else -1, 1, 1))
         shoulder, rest = SHOULDER * mirror, ARM_DIRECTION * mirror
@@ -519,7 +606,7 @@ class Pose:
         far = min(way.length, (a + b) * 0.995)
         way.normalize()
         along = (a * a - b * b + far * far) / (2 * far)
-        hint = Vector((elbow_out * mirror.x, 0.3, -1))
+        hint = Vector((elbow_out * mirror.x, elbow_back, -1))
         bend = (hint - way * hint.dot(way)).normalized()
         elbow = way * along + bend * math.sqrt(max(0, a * a - along * along))
         upper = rest.rotation_difference(elbow)

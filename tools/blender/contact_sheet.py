@@ -9,7 +9,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import OUT  # noqa: E402
 
-NAMES = ["child_a", "child_b", "parent_child", "hawker", "crowd_a", "crowd_b", "crowd_c"]
+NAMES = ["child_a", "child_b", "parent_child", "hawker", "dancer", "crowd_a", "crowd_b", "crowd_c"]
 
 if __name__ == "__main__":
     tiles = []

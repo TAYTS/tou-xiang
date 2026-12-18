@@ -1,0 +1,23 @@
+# dancer.glb
+
+- Triangles: 3262 (budget 4000)
+- Bones: 18
+- Clips: `idle` 2.40 s (loop), `shout` 0.60 s, `slide_L` 0.27 s, `slide_R` 0.27 s, `recover_L` 0.50 s, `recover_R` 0.50 s
+- Materials: palette
+- Size (x, y, z): 0.58 x 1.14 x 0.59 m
+- File size: 238 kB, uncompressed
+- instanced: no
+- Note: `idle` is 0.78 m wide at its widest (-0.39 to 0.39 m).
+- Note: `shout` is 0.85 m wide at its widest (-0.46 to 0.40 m).
+- Note: `slide_L` is 0.92 m wide at its widest (-0.38 to 0.53 m).
+- Note: `slide_R` is 0.90 m wide at its widest (-0.53 to 0.36 m).
+- Note: `recover_L` is 0.92 m wide at its widest (-0.38 to 0.53 m).
+- Note: `recover_R` is 0.90 m wide at its widest (-0.53 to 0.36 m).
+- Note: widest stance in `slide_L` (frame 8): ankle to ankle 0.44 m.
+- Note: key pose of `slide_L` (frame 8): hips 0.17 m high, leg 54 degrees from vertical, knee bend 6 degrees.
+- Note: closest an arm or hand comes to the body in `idle` (frame 27, R arm sample 5 / torso): 0.6 cm.
+- Note: closest an arm or hand comes to the body in `shout` (frame 10, R arm sample 8 / head): 0.4 cm.
+- Note: closest an arm or hand comes to the body in `slide_L` (frame 8, R arm sample 0 / torso): 0.4 cm.
+- Note: closest an arm or hand comes to the body in `slide_R` (frame 8, L arm sample 0 / torso): 0.4 cm.
+- Note: closest an arm or hand comes to the body in `recover_L` (frame 0, R arm sample 0 / torso): 0.4 cm.
+- Note: closest an arm or hand comes to the body in `recover_R` (frame 0, L arm sample 0 / torso): 0.4 cm.
