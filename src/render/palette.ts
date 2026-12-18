@@ -9,7 +9,7 @@ export const PALETTE = {
   amber_light: 0xff9a3c,
   jade: 0x3f9b7a,
   roof_slate: 0x4b4f57,
-  stone_warm: 0x8a5a3a,
+  pink: 0xf28aa0,
   stone_dark: 0x7a4a2e,
   wall_cream: 0xf3e6d3,
   wood_brown: 0x5c3a26,
