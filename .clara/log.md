@@ -35,3 +35,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] conversation | TX-14 Replace the placeholder obstacle boxes with the street characters
 
 ## [2026-12-19] conversation | TX-34 Lower the food stalls so the hawker shows, and add parent/child and hawker variants
+
+## [2026-12-19] conversation | TX-35 Draw the parent/child and hawker variants, and some children as adults from the crowd models
