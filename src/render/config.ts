@@ -115,11 +115,30 @@ export const ENDING_LOOK_BACK = 0.7; // in front of the censer
 export const INVULNERABLE_FLASH_HZ = 5;
 /** Placeholder box per covered lane. Its length is the hit depth. */
 export const OBSTACLE_BOX = {
-  child: { width: 0.6, height: 0.8 },
-  parent_child: { width: 1.0, height: 1.3 },
-  stall: { width: 1.2, height: 1.5 },
   dancer: { width: 0.7, height: 1.1 },
 } as const;
+/** The characters face +Z; turned this much they face the runner coming towards them. */
+export const STREET_FACING_YAW = Math.PI;
+/**
+ * Street characters in the scene at once, per model: the most seen in any window of
+ * CROWD_DRAW_AHEAD_M ahead and LIVE_BEHIND_M behind on 3000 routes (7, 2, 7, 5, 5) plus two.
+ * An obstacle that finds its pool full is left out.
+ */
+export const CROWD_POOL = {
+  child_a: 9,
+  child_b: 4,
+  parent_child: 9,
+  stall_baozi: 7,
+  stall_noodle: 7,
+} as const;
+/** Characters further ahead than this are lost in the fog (FOG_FAR plus the camera's distance), metres. */
+export const CROWD_DRAW_AHEAD_M = 70;
+/** Added to the obstacle id for each one's start point in its clip, as a share of the clip (the golden ratio). */
+export const CLIP_OFFSET_STEP = 0.6180339887;
+/** The hawker stands this far behind the cart's middle (past the handles), metres. */
+export const HAWKER_Z = 0.78;
+/** The hawker faces the runner too. */
+export const STALL_HAWKER_YAW = Math.PI;
 /** How fast a lion hops to its new lane (per second). */
 export const LION_STEP_RATE = 18;
 export const LION_HOP_HEIGHT = 0.7;
