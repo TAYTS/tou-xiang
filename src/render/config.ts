@@ -113,10 +113,6 @@ export const ENDING_LOOK_BACK = 0.7; // in front of the censer
 
 /** Flashes per second while invulnerable. */
 export const INVULNERABLE_FLASH_HZ = 5;
-/** Placeholder box per covered lane. Its length is the hit depth. */
-export const OBSTACLE_BOX = {
-  dancer: { width: 0.7, height: 1.1 },
-} as const;
 /** The characters face +Z; turned this much they face the runner coming towards them. */
 export const STREET_FACING_YAW = Math.PI;
 /**
@@ -141,6 +137,8 @@ export const CROWD_POOL = {
   stall_noodle_b: 6,
   stall_noodle_c: 6,
 } as const;
+/** Dancers in the scene at once: the most seen in any window of CROWD_DRAW_AHEAD_M ahead and LIVE_BEHIND_M behind on 3000 routes (5) plus two. */
+export const DANCER_POOL = 7;
 /** The share of the `child` obstacles that are drawn as one of the three adults. */
 export const CROWD_ADULT_SHARE = 0.5;
 /** Added to the obstacle id for each one's look, as a share of the range (sqrt 2 - 1: neighbours differ). */
