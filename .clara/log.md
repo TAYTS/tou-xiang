@@ -43,3 +43,7 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] conversation | TX-16 Put the lion pair in, swaying on each drum beat
 
 ## [2026-12-19] conversation | TX-17 Replace the grey street with the street kit
+
+## [2026-12-19] conversation | TX-18 Put the temple and censer into the ending
+
+## [2026-12-19] conversation | TX-37 Replace the firecracker placeholder with the firecracker rig model
