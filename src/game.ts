@@ -8,6 +8,7 @@ import { ENDING_S, FALL_DELAY_S, laneX, SHAKE_S, SKIP_GUARD_S } from './render/c
 import { createGameScene, type GameScene } from './render/scene';
 import { createSim } from './sim/step';
 import { STEP_DT, type FrameState, type Input, type Lane, type Sim } from './sim/types';
+import type { UiBridge } from './ui/bridge.svelte';
 import type { LoadProgress } from './ui/loadProgress';
 import { createUi } from './ui/ui';
 
@@ -27,8 +28,9 @@ interface Game {
   readonly state: FrameState;
 }
 
-export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game {
-  const ui = createUi(uiRoot, retry);
+export function createGame(canvas: HTMLCanvasElement, bridge: UiBridge): Game {
+  const ui = createUi(bridge.write);
+  bridge.onRetry = retry;
 
   // Made once the models have loaded.
   let gameScene: GameScene | null = null;

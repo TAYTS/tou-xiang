@@ -1,9 +1,11 @@
-// HTML screens over the canvas: title, HUD, proverb banner, last-stick warning,
-// ending hint, 签筒, result card and pause. Reads sim state and events; never changes them.
-// The markup is in index.html, inside #ui, and its styles in ui.css, which index.html links.
+// What the game tells the screens: the title, HUD, proverb banner, last-stick warning, ending
+// hint, 签筒, result card and pause. It reads sim state and events and writes only the bridge's
+// small state (bridge.svelte.ts); the Svelte components in components/ draw it. It never changes
+// the sim.
 
-import { blessingText, FORTUNES } from './fortunes';
+import { blessingText } from './fortunes';
 import { proverbText } from './proverbs';
+import type { UiState } from './bridge.svelte';
 import type { FrameState, PlayerView, SimEvent } from '../sim/types';
 
 interface Ui {
@@ -20,125 +22,66 @@ interface Ui {
   showResult(status: PlayerView['status']): void;
   setPaused(paused: boolean): void;
   /** What the title's hint says: loading the models, ready to start, or the loading failed. */
-  setLoadState(state: 'loading' | 'ready' | 'failed'): void;
+  setLoadState(state: UiState['load']): void;
 }
 
-export function createUi(root: HTMLElement, onRetry: () => void): Ui {
-  const find = (selector: string) => {
-    const element = root.querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`UI element missing in index.html: ${selector}`);
-    return element;
-  };
-  const warning = find('.warning');
-  const hud = find('.hud');
-  const sticks = find('.sticks');
-  const stickIcons = sticks.querySelectorAll('i');
-  const progress = find('.progress b');
-  const banner = find('.banner');
-  const title = find('.title');
-  const result = find('.result');
-  const heading = find('.result h2');
-  const tierLabel = find('.tier');
-  const blessing = find('.blessing');
-  const paused = find('.paused');
-  const skip = find('.skip');
-  const hint = find('.title .hint');
-  const loadBar = find('.title .loadbar');
-  const qian = find('.qian');
-  find('.retry').addEventListener('click', onRetry);
-  banner.addEventListener('animationend', () => (banner.hidden = true));
-
+export function createUi(out: UiState): Ui {
   let draw: Extract<SimEvent, { type: 'fortune_draw' }> | null = null;
-  // Last values written to the page, so a frame with no change touches nothing.
-  let shownSticks = -1;
-  let shownProgress = -1; // thousandths of the route
 
-  function showBanner(text: string): void {
-    // One block per clause, so a long line wraps at its comma.
-    banner.replaceChildren(
-      ...text.split(/(?<=，)/).map((clause) => {
-        const span = document.createElement('span');
-        span.textContent = clause;
-        return span;
-      }),
-    );
-    banner.hidden = true;
-    void banner.offsetWidth; // restarts the animation
-    banner.hidden = false;
+  /** The ending and the result show no banner and no warning. */
+  function clearOverlays(): void {
+    out.banner = '';
+    out.warning = false;
   }
 
   return {
     startRun() {
       draw = null;
-      title.hidden = true;
-      result.hidden = true;
-      skip.hidden = true;
-      qian.hidden = true;
-      banner.hidden = true;
-      warning.hidden = true;
-      hud.hidden = false;
+      clearOverlays();
+      out.phase = 'run';
     },
     handle(events) {
       for (let i = 0; i < events.length; i++) {
         const event = events[i]!;
         if (event.type === 'banner') {
-          showBanner(proverbText(event.key));
+          out.banner = proverbText(event.key);
+          out.bannerSeq++;
         } else if (event.type === 'fortune_draw') draw = event;
       }
     },
     update(state) {
-      const { sticks: left, status } = state.player;
-      if (left !== shownSticks) {
-        shownSticks = left;
-        stickIcons.forEach((icon, i) => icon.classList.toggle('lost', i >= left));
-        sticks.setAttribute('aria-label', `香 ${left}`);
-      }
+      const { sticks, status } = state.player;
+      if (out.sticks !== sticks) out.sticks = sticks;
       const done = Math.round((state.distance / state.routeLength) * 1000);
-      if (done !== shownProgress) {
-        shownProgress = done;
-        progress.style.transform = `scaleX(${done / 1000})`;
-      }
+      if (out.progress !== done) out.progress = done;
       // Invulnerable counts as running: the warning starts with the second hit.
-      const warn = !hud.hidden && left === 1 && status !== 'arrived' && status !== 'fallen';
-      if (warning.hidden === warn) warning.hidden = !warn;
+      const warn =
+        out.phase === 'run' && sticks === 1 && status !== 'arrived' && status !== 'fallen';
+      if (out.warning !== warn) out.warning = warn;
     },
     showEnding() {
-      banner.hidden = true;
-      warning.hidden = true;
-      hud.hidden = true;
-      skip.hidden = false;
+      clearOverlays();
+      out.phase = 'ending';
     },
     showShake() {
-      qian.hidden = false;
+      out.phase = 'shake';
     },
     showResult(status) {
       if (!draw) return;
       const fell = status === 'fallen';
-      heading.textContent = fell ? '' : '头香!';
+      clearOverlays();
+      out.tier = draw.tier;
+      out.blessing = draw.tier === 0 ? '' : blessingText(draw.tier, draw.pick);
       // After a fall the card's label is the 再接再厉 headline, so it is not repeated above.
-      heading.hidden = fell;
-      tierLabel.textContent = FORTUNES[draw.tier].label;
-      blessing.hidden = draw.tier === 0;
-      blessing.textContent = draw.tier === 0 ? '' : blessingText(draw.tier, draw.pick);
-      banner.hidden = true;
-      warning.hidden = true;
-      hud.hidden = true;
-      skip.hidden = true;
-      qian.hidden = true;
-      result.classList.toggle('arrived', !fell); // the card drops in
-      result.hidden = false;
+      out.heading = fell ? '' : '头香!';
+      out.arrived = !fell; // the card drops in
+      out.phase = 'result';
     },
-    setPaused(value) {
-      paused.hidden = !value;
-      root.classList.toggle('is-paused', value);
+    setPaused(paused) {
+      out.paused = paused;
     },
     setLoadState(state) {
-      loadBar.hidden = state !== 'loading';
-      hint.textContent = {
-        loading: '加载中… · Loading…',
-        ready: '点击开始 · Tap to start',
-        failed: '加载失败，点击重试 · Tap to retry',
-      }[state];
+      out.load = state;
     },
   };
 }

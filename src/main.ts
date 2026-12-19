@@ -18,9 +18,11 @@ function readSizes(): Sizes {
 
 async function main(): Promise<void> {
   const bar = document.querySelector<HTMLElement>('.title .loadbar b');
-  const progress = createLoadProgress((fraction) => {
+  // Fills the static title's bar until the game's code takes the screens over.
+  let fill = (fraction: number): void => {
     if (bar) bar.style.transform = `scaleX(${fraction})`;
-  });
+  };
+  const progress = createLoadProgress((fraction) => fill(fraction));
   const { chunk, chunkWire, sizes = {} } = readSizes();
   for (const [url, bytes] of Object.entries(sizes)) {
     progress.expect(url, bytes, url === chunk ? chunkWire : 0);
@@ -41,7 +43,7 @@ async function main(): Promise<void> {
     await download(chunk); // the import after it finds the file in the browser's cache
   }
   const { boot } = await import('./boot');
-  boot(progress, files);
+  boot(progress, files, (next) => (fill = next));
 }
 
 main().catch((error: unknown) => {
