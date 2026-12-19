@@ -1,6 +1,7 @@
 // The game's phases (title -> running -> ending -> result), retry, and the wiring of the
 // sim to drawing and UI.
 
+import { createEndingRun, parseEndFlag, type Sticks } from './devEnding';
 import type { InputAction } from './input';
 import { createLoop } from './loop';
 import { loadAssets, loadLateAssets, loadTempleAssets } from './render/assets';
@@ -38,6 +39,11 @@ export function createGame(canvas: HTMLCanvasElement, bridge: UiBridge): Game {
   let phase: Phase = 'loading';
   let endingS = 0; // time since the run ended
   const pending: Input[] = []; // lane changes waiting for a sim step
+  // Dev only: `?end` jumps to the ending on start; the script then keeps steering the runner.
+  const endSticks = import.meta.env.DEV ? parseEndFlag(location.search) : null;
+  let devInput: ((state: FrameState) => Input) | null = null;
+  if (import.meta.env.DEV && endSticks !== null)
+    console.info(`?end=${endSticks}: tap start to jump`);
   // Lane tween one step back, to smooth it the same way as the distance.
   let prevLaneT = 1;
   let fromLane: Lane = 1;
@@ -65,7 +71,27 @@ export function createGame(canvas: HTMLCanvasElement, bridge: UiBridge): Game {
     gameScene?.reset();
   }
 
+  /** Dev only (`?end`): swaps in a street played ahead to the temple. Never stops the start. */
+  function jumpToEnding(sticks: Sticks): void {
+    try {
+      const run = createEndingRun(sticks, newSeed());
+      if (!run) {
+        console.warn(`?end=${sticks}: no street fits, starting a normal run`);
+        return;
+      }
+      sim = run.sim;
+      devInput = run.input;
+      console.log('run', { end: sticks, distance: sim.state.distance });
+      loop.reset();
+      prevLaneT = 1;
+      fromLane = sim.state.player.fromLane;
+    } catch (error) {
+      console.warn(`?end=${sticks}: the jump failed, starting a normal run`, error);
+    }
+  }
+
   function begin(): void {
+    if (import.meta.env.DEV && endSticks !== null) jumpToEnding(endSticks);
     phase = 'running';
     ui.startRun();
   }
@@ -79,7 +105,7 @@ export function createGame(canvas: HTMLCanvasElement, bridge: UiBridge): Game {
   function step(): void {
     const { player } = sim.state;
     const { lane, laneT } = player;
-    sim.step(pending.shift() ?? null, STEP_DT);
+    sim.step(pending.shift() ?? devInput?.(sim.state) ?? null, STEP_DT);
     // A new change starts its tween from 0.
     prevLaneT = player.lane === lane && player.fromLane === fromLane ? laneT : 0;
     fromLane = player.fromLane;
