@@ -40,9 +40,9 @@ function view(
   };
 }
 
-test('one string lies across each covered lane, on the ground, while idle and during the fuse', () => {
+test('one string lies across each covered lane, on the ground, in every phase, the blast and the smoke included', () => {
   const { firecrackers, mesh, drawn } = setup();
-  for (const phase of ['idle', 'fuse'] as const) {
+  for (const phase of ['idle', 'fuse', 'blast', 'smoke'] as const) {
     firecrackers.update([view(1, phase, [0, 1], 40)]);
     expect(mesh.count).toBe(2);
     const [a, b] = drawn();
@@ -52,7 +52,7 @@ test('one string lies across each covered lane, on the ground, while idle and du
   }
 });
 
-test('the strings are gone from the frame the sim enters blast, and stay gone', () => {
+test('the strings stay on the street through the blast and the smoke', () => {
   const { firecrackers, mesh } = setup();
   const obstacles = createObstacles([
     { distance: 40, placement: { kind: 'firecracker', at: 0, lanes: [1, 2], warnS: 0.8 } },
@@ -67,7 +67,8 @@ test('the strings are gone from the frame the sim enters blast, and stay gone', 
     const phase = obstacles.live[0]?.phase;
     if (phase === 'fuse') sawFuse = true;
     if (phase === 'blast') blasted = true;
-    expect(mesh.count).toBe(blasted || phase === 'smoke' ? 0 : 2);
+    // The obstacle only leaves the live window well behind the runner.
+    if (obstacles.live.length > 0) expect(mesh.count).toBe(2);
   }
   expect(sawFuse && blasted).toBe(true);
 });
