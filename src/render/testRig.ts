@@ -173,3 +173,42 @@ export function createDancerModel() {
   );
   return { scene, animations };
 }
+
+/**
+ * A stand-in for the lion pair: a group with `lion_a` at +0.7 and `lion_b` at -0.7 (as in the
+ * model) and a `marker` node. Whichever clip plays sets the marker to (its own time, its number,
+ * 0), the number being its place in the list idle, step_L, step_R, head_shake (1 to 4).
+ */
+export function createLionModel() {
+  const scene = new Group();
+  scene.name = 'lions';
+  const marker = new Object3D();
+  marker.name = 'marker';
+  scene.add(marker);
+  for (const [name, x] of [
+    ['lion_a', 0.7],
+    ['lion_b', -0.7],
+  ] as const) {
+    const lion = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+    lion.name = name;
+    lion.position.x = x;
+    scene.add(lion);
+  }
+  const clips: readonly (readonly [string, number])[] = [
+    ['idle', 2.4],
+    ['step_L', 0.6],
+    ['step_R', 0.6],
+    ['head_shake', 0.6],
+  ];
+  const animations = clips.map(
+    ([name, duration], i) =>
+      new AnimationClip(name, duration, [
+        new VectorKeyframeTrack(
+          'marker.position',
+          [0, duration],
+          [0, i + 1, 0, duration, i + 1, 0],
+        ),
+      ]),
+  );
+  return { scene, animations };
+}
