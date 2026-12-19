@@ -18,7 +18,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { FrameState, SimEvent } from '../sim/types';
 import { createActors } from './actors';
-import type { Assets } from './assets';
+import type { Assets, TempleAssets } from './assets';
 import { createChaseCamera } from './camera';
 import {
   BLOOM_RADIUS,
@@ -49,6 +49,8 @@ export interface GameScene {
   render(state: FrameState, playerX: number, z: number, dt: number, endingT: number): void;
   /** Call when a new run starts. */
   reset(): void;
+  /** Adds the temple once its models have loaded; until then the route ends in nothing. */
+  attachTemple(assets: TempleAssets): void;
 }
 
 export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): GameScene {
@@ -95,10 +97,7 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
   const player = createPlayer(assets.player.scene, assets.player.animations, assets.sticks.scene);
   scene.add(player.root);
 
-  const temple = createTemple(assets.sticks.scene, {
-    gate: assets.templeGate,
-    censer: assets.censer,
-  });
+  const temple = createTemple(assets.sticks.scene);
   scene.add(temple.group);
   const ending = createEnding(temple);
 
@@ -135,6 +134,9 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
       fx.handle(events, state.obstacles);
       actors.handle(events);
       player.handle(events);
+    },
+    attachTemple(templeAssets) {
+      temple.attach({ gate: templeAssets.gate, censer: templeAssets.censer });
     },
     reset() {
       actors.reset();

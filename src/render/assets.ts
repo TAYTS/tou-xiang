@@ -1,4 +1,5 @@
-// Loads the character models before the game scene is made.
+// Loads the models: those the first screen needs before the game scene is made, the temple's
+// after the title is up.
 
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -30,10 +31,14 @@ export interface Assets {
   readonly lanternYuanbao: GLTF;
   readonly stool: GLTF;
   readonly tableRound: GLTF;
-  /** The gate, the forecourt and the hall front, with the four gate lanterns as a mesh of their own. */
-  readonly templeGate: GLTF;
-  readonly censer: GLTF;
   readonly firecracker: GLTF;
+}
+
+/** The models only the ending uses. */
+export interface TempleAssets {
+  /** The gate, the forecourt and the hall front, with the four gate lanterns as a mesh of their own. */
+  readonly gate: GLTF;
+  readonly censer: GLTF;
 }
 
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
@@ -60,10 +65,15 @@ const CENSER_URL = `${ASSETS}env/censer.glb`;
 const FIRECRACKER_URL = `${ASSETS}props/firecracker_rig.glb`;
 const TABLE_ROUND_URL = `${ASSETS}props/table_round.glb`;
 
-/** Rejects if any file is missing or broken. */
-export async function loadAssets(): Promise<Assets> {
+function createLoader(): GLTFLoader {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
+  return loader;
+}
+
+/** Rejects if any file is missing or broken. */
+export async function loadAssets(): Promise<Assets> {
+  const loader = createLoader();
   const urls = [
     PLAYER_URL,
     STICKS_URL,
@@ -82,8 +92,6 @@ export async function loadAssets(): Promise<Assets> {
     LANTERN_YUANBAO_URL,
     STOOL_URL,
     TABLE_ROUND_URL,
-    TEMPLE_GATE_URL,
-    CENSER_URL,
     FIRECRACKER_URL,
   ];
   const f = await Promise.all(urls.map((url) => loader.loadAsync(url)));
@@ -105,8 +113,16 @@ export async function loadAssets(): Promise<Assets> {
     lanternYuanbao: f[23]!,
     stool: f[24]!,
     tableRound: f[25]!,
-    templeGate: f[26]!,
-    censer: f[27]!,
-    firecracker: f[28]!,
+    firecracker: f[26]!,
   };
+}
+
+/** Rejects if either file is missing or broken. */
+export async function loadTempleAssets(): Promise<TempleAssets> {
+  const loader = createLoader();
+  const [gate, censer] = await Promise.all([
+    loader.loadAsync(TEMPLE_GATE_URL),
+    loader.loadAsync(CENSER_URL),
+  ]);
+  return { gate, censer };
 }
