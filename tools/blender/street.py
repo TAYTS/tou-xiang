@@ -96,10 +96,11 @@ def strip(armature, clip, frames, path, travel=0.0, tiles=6, window=(1.5, 1.5), 
     bpy.data.images.remove(sheet)
 
 
-def deliver_pair(name, first, second, clip, max_tris, max_width, loops=("idle",), hands=("L", "R")):
+def deliver_pair(name, first, second, clip, max_tris, max_width, loops=("idle",), hands=("L", "R"), view=(0.55, 1.75)):
     """Two people who hold hands, in one file. `clip` is (frames, first_at, second_at), see `add_pair_clip`.
 
     `first` stands at the left of the picture's centre, `second` at its right; each Character says where (`at`).
+    `view` = (height of the picture's centre, width of the picture), metres.
     """
     frames, first_at, second_at = clip
     assets = out_dir()
@@ -148,5 +149,5 @@ def deliver_pair(name, first, second, clip, max_tris, max_width, loops=("idle",)
     show_clip(a, "idle", 0)
     show_clip(b, "idle", 0)
     setup_pictures(size=(720, 560))
-    for view, direction in VIEWS.items():
-        take_picture(OUT / name / f"{view}.png", direction, (0, 0, 0.55), 1.75)
+    for view_name, direction in VIEWS.items():
+        take_picture(OUT / name / f"{view_name}.png", direction, (0, 0, view[0]), view[1])
