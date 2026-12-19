@@ -1,6 +1,6 @@
 // The firecracker strings: one InstancedMesh for all of them, one string lying across each lane
-// the sim says is covered. Shown while the obstacle is idle or fuse; gone from the frame the sim
-// enters blast (the blast effects are fx.ts). Reads sim state only.
+// the sim says is covered. Drawn in every phase, so the string stays on the street after it has
+// blasted (the blast effects are fx.ts). Reads sim state only.
 
 import { DynamicDrawUsage, Group, InstancedMesh, Matrix4, type Material, type Mesh } from 'three';
 import type { ObstacleView } from '../sim/types';
@@ -9,7 +9,7 @@ import type { Model } from './crowd';
 
 interface Firecrackers {
   readonly group: Group;
-  /** Places one string per covered lane of each unexploded firecracker obstacle. */
+  /** Places one string per covered lane of each firecracker obstacle, exploded or not. */
   update(obstacles: readonly ObstacleView[]): void;
 }
 
@@ -43,7 +43,7 @@ export function createFirecrackers(model: Model): Firecrackers {
       let n = 0;
       for (let i = 0; i < obstacles.length; i++) {
         const o = obstacles[i]!;
-        if (o.kind !== 'firecracker' || (o.phase !== 'idle' && o.phase !== 'fuse')) continue;
+        if (o.kind !== 'firecracker') continue;
         for (let l = 0; l < o.lanes.length && n < FIRECRACKER_POOL; l++) {
           // No yaw: the string lies along x and its fuse end points to screen right.
           matrix.makeTranslation(laneX(o.lanes[l]!), 0, o.distance);
