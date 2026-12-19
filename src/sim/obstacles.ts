@@ -168,6 +168,11 @@ function solid(o: Obstacle): boolean {
   return o.kind !== 'firecracker' || o.phase === 'blast';
 }
 
+/** A firecracker is spent for a runner who has passed its middle, so stepping back in is safe. */
+function passed(o: Obstacle, from: number): boolean {
+  return o.kind === 'firecracker' && from > o.distance;
+}
+
 /** The obstacle in `lane` whose hit zone the player touched moving from `from` to `to`. */
 export function findHit(
   live: readonly Obstacle[],
@@ -183,7 +188,8 @@ export function findHit(
       o.distance - half <= to &&
       o.distance + half >= from &&
       o.lanes.includes(lane) &&
-      solid(o)
+      solid(o) &&
+      !passed(o, from)
     ) {
       return o;
     }
