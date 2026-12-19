@@ -11,7 +11,10 @@ import {
   ENDING_CAMERA_X,
   ENDING_CAMERA_Y,
   ENDING_LOOK_BACK,
+  ENDING_GATE_CLEAR,
   ENDING_LOOK_HEIGHT,
+  ENDING_SIDE_S,
+  GATE_BACK_Z,
   PLACE_AT_S,
   PLACE_RELEASE_S,
   PLACE_S,
@@ -32,6 +35,11 @@ import type { Temple } from './temple';
 function ease(t: number): number {
   const c = Math.min(1, Math.max(0, t));
   return c * c * (3 - 2 * c);
+}
+
+/** The time `u` (0..1) at which `ease(u)` is `s`. */
+function easeInverse(s: number): number {
+  return 0.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, Math.max(0, s))) / 3);
 }
 
 const UPRIGHT = new Quaternion();
@@ -101,14 +109,19 @@ export function createEnding(temple: Temple): Ending {
         stick.quaternion.copy(player.release.quaternion).slerp(UPRIGHT, flown);
       }
 
-      // Camera: from the chase view round to a three-quarter view of the censer.
-      // Sideways lags behind forwards, so it passes through the gate, not a pillar.
+      // Camera: from the chase view round to a three-quarter view of the censer. It goes
+      // straight through the gate, and only once it is past the back of the gate does it
+      // move sideways to its place, so it never goes through a pillar or a door.
       const s = ease(t / WALK_S);
       const from = camera.position;
+      const endZ = censerZ - ENDING_CAMERA_BACK;
+      const clearZ = templeZ + GATE_BACK_Z + ENDING_GATE_CLEAR;
+      const clearAt = WALK_S * easeInverse((clearZ - from.z) / (endZ - from.z));
+      const side = ease((t - clearAt) / ENDING_SIDE_S);
       from.set(
-        from.x + (ENDING_CAMERA_X - from.x) * s * s,
+        from.x + (ENDING_CAMERA_X - from.x) * side,
         from.y + (ENDING_CAMERA_Y - from.y) * s,
-        from.z + (censerZ - ENDING_CAMERA_BACK - from.z) * s,
+        from.z + (endZ - from.z) * s,
       );
       camera.lookAt(
         target.set(0, ENDING_LOOK_HEIGHT, censerZ - ENDING_LOOK_BACK).lerp(look, 1 - s),

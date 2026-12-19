@@ -29,6 +29,10 @@ export interface Assets {
   readonly lanternYuanbao: GLTF;
   readonly stool: GLTF;
   readonly tableRound: GLTF;
+  /** The gate, the forecourt and the hall front, with the four gate lanterns as a mesh of their own. */
+  readonly templeGate: GLTF;
+  readonly censer: GLTF;
+  readonly firecracker: GLTF;
 }
 
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
@@ -50,6 +54,9 @@ const SHOPHOUSE_URLS = ['a', 'b', 'c', 'd'].map((v) => `${ASSETS}env/shophouse_$
 const LANTERN_RED_URL = `${ASSETS}props/lantern_red.glb`;
 const LANTERN_YUANBAO_URL = `${ASSETS}props/lantern_yuanbao.glb`;
 const STOOL_URL = `${ASSETS}props/stool.glb`;
+const TEMPLE_GATE_URL = `${ASSETS}env/temple_gate.glb`;
+const CENSER_URL = `${ASSETS}env/censer.glb`;
+const FIRECRACKER_URL = `${ASSETS}props/firecracker_rig.glb`;
 const TABLE_ROUND_URL = `${ASSETS}props/table_round.glb`;
 
 /** Rejects if any file is missing or broken. */
@@ -73,6 +80,9 @@ export async function loadAssets(): Promise<Assets> {
     LANTERN_YUANBAO_URL,
     STOOL_URL,
     TABLE_ROUND_URL,
+    TEMPLE_GATE_URL,
+    CENSER_URL,
+    FIRECRACKER_URL,
   ];
   const f = await Promise.all(urls.map((url) => loader.loadAsync(url)));
   return {
@@ -93,5 +103,8 @@ export async function loadAssets(): Promise<Assets> {
     lanternYuanbao: f[23]!,
     stool: f[24]!,
     tableRound: f[25]!,
+    templeGate: f[26]!,
+    censer: f[27]!,
+    firecracker: f[28]!,
   };
 }

@@ -10,6 +10,7 @@ import {
 import { expect, test } from 'vitest';
 import {
   CAMERA_BACK,
+  HOUSE_WIDTH,
   HOOK_X,
   HOOK_Y,
   HOOK_Z,
@@ -282,4 +283,37 @@ test('hung lanterns are a fixed distance apart along each side', () => {
     .sort((a, b) => a - b);
   expect(z.length).toBeGreaterThan(2);
   for (let i = 1; i < z.length; i++) expect(z[i]! - z[i - 1]!).toBeCloseTo(5 * LANTERN_EVERY);
+});
+
+test('nothing is drawn past the end of the route, whole houses and pieces only', () => {
+  const { street, meshes } = build();
+  for (const end of [1020, 1040, 1280]) {
+    for (let d = end - 90; d <= end; d += 2.5) {
+      street.update(d, end);
+      for (const mesh of meshes) {
+        for (const { position } of instances([mesh])) {
+          const reach =
+            mesh.name === 'street_chunk'
+              ? PIECE_LENGTH
+              : /^shophouse_/.test(mesh.name)
+                ? HOUSE_WIDTH / 2
+                : 0;
+          expect(position.z + reach).toBeLessThanOrEqual(end);
+        }
+      }
+    }
+  }
+});
+
+test('the street keeps its meshes when the run starts again', () => {
+  const { street, meshes } = build();
+  const children = [...street.group.children];
+  const buffers = meshes.map((m) => m.instanceMatrix.array);
+  street.update(1260, 1280);
+  street.reset();
+  expect(street.group.children).toEqual(children);
+  meshes.forEach((m, i) => expect(m.instanceMatrix.array).toBe(buffers[i]));
+  expect(
+    instances(meshes.filter((m) => m.name === 'street_chunk')).some((r) => r.position.z === 0),
+  ).toBe(true);
 });
