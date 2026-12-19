@@ -8,7 +8,7 @@ import type { Lane, ObstacleKind } from './types';
 /** Running speed at the start, m/s. */
 export const START_SPEED = 10;
 /** Fastest running speed, m/s. The fairness tests assume it. */
-export const TOP_SPEED = 15;
+export const TOP_SPEED = 14;
 /** Time to speed up evenly from START_SPEED to TOP_SPEED, seconds. */
 export const SPEED_RAMP_S = 30;
 
