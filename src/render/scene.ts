@@ -120,6 +120,7 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
     },
     handle(events, state) {
       fx.handle(events, state.obstacles);
+      actors.handle(events);
       player.handle(events);
     },
     reset() {

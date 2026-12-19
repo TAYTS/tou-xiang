@@ -151,11 +151,10 @@ export const CLIP_OFFSET_STEP = 0.6180339887;
 export const HAWKER_Z = 0.78;
 /** The hawker faces the runner too. */
 export const STALL_HAWKER_YAW = Math.PI;
-/** How fast a lion hops to its new lane (per second). */
+/** How fast a lion pair slides to its new lanes (per second); it has arrived well within a beat. */
 export const LION_STEP_RATE = 18;
-export const LION_HOP_HEIGHT = 0.7;
-export const LION_SHAKE_RATE = 22; // radians of the shake's sine per second
-export const LION_SHAKE_ANGLE = 0.3; // radians
+/** Lion pairs in the scene at once: the most seen in the draw window on 150 routes (2) plus two. */
+export const LION_POOL = 4;
 export const BUBBLE_WIDTH = 1.9;
 export const BUBBLE_HEIGHT = 0.95;
 export const BUBBLE_Y = 2.1;

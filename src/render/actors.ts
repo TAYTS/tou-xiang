@@ -1,5 +1,5 @@
-// Placeholder actors: firecrackers and lions (InstancedMeshes, so nothing is created while running)
-// and the dancer's speech bubble; the street characters and the dancers are models. Reads sim state only.
+// Placeholder actors: firecrackers (InstancedMeshes, so nothing is created while running)
+// and the dancer's speech bubble; the street characters, the dancers and the lions are models. Reads sim state only.
 
 import {
   CanvasTexture,
@@ -12,47 +12,21 @@ import {
   SpriteMaterial,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { FrameState, ObstacleView } from '../sim/types';
-import {
-  BUBBLE_HEIGHT,
-  BUBBLE_WIDTH,
-  BUBBLE_Y,
-  LANE_WIDTH,
-  laneX,
-  LION_HOP_HEIGHT,
-  LION_SHAKE_ANGLE,
-  LION_SHAKE_RATE,
-  LION_STEP_RATE,
-} from './config';
+import type { FrameState, SimEvent } from '../sim/types';
+import { BUBBLE_HEIGHT, BUBBLE_WIDTH, BUBBLE_Y, laneX } from './config';
 import { createCrowd, type CrowdModels, type Model } from './crowd';
 import { createDancers, dancerX } from './dancer';
+import { createLions } from './lions';
 import { css, PALETTE, PLACEHOLDER } from './palette';
 import { box } from './street';
 
 // Pool sizes: capacity only, with room to spare.
 const POOL_SIZE = 48;
 const BUBBLES = 4;
-const LION_SLOTS = 64; // far more than the obstacle ids in one live window
 
 export interface ActorModels extends CrowdModels {
   readonly dancer: Model;
-}
-
-// A wide body on two pairs of legs, with the head towards the player (-Z).
-function lionGeometry(body: number, trim: number) {
-  return mergeGeometries([
-    box(1.2, 0.75, 1.4, 0, 0.85, 0.25, body),
-    box(1.22, 0.14, 1.42, 0, 0.55, 0.25, trim),
-    box(0.95, 0.85, 0.6, 0, 1.2, -0.65, body),
-    box(1.0, 0.16, 0.66, 0, 1.68, -0.65, trim),
-    box(0.75, 0.18, 0.2, 0, 0.92, -0.98, trim), // mouth
-    box(0.18, 0.18, 0.1, -0.24, 1.36, -0.97, PALETTE.steam_white),
-    box(0.18, 0.18, 0.1, 0.24, 1.36, -0.97, PALETTE.steam_white),
-    box(0.24, 0.5, 0.24, -0.35, 0.25, -0.2, PALETTE.cloth_dark),
-    box(0.24, 0.5, 0.24, 0.35, 0.25, -0.2, PALETTE.cloth_dark),
-    box(0.24, 0.5, 0.24, -0.35, 0.25, 0.7, PALETTE.cloth_dark),
-    box(0.24, 0.5, 0.24, 0.35, 0.25, 0.7, PALETTE.cloth_dark),
-  ]);
+  readonly lion: Model;
 }
 
 // A string of red crackers lying across one lane.
@@ -109,6 +83,8 @@ function bubbleTexture(dir: -1 | 1): CanvasTexture {
 
 interface Actors {
   readonly group: Group;
+  /** Call after every sim step with its events. */
+  handle(events: readonly SimEvent[]): void;
   update(state: FrameState, dt: number): void;
   reset(): void;
 }
@@ -119,6 +95,8 @@ export function createActors(models: ActorModels): Actors {
   group.add(crowd.group);
   const dancers = createDancers(models.dancer);
   group.add(dancers.group);
+  const lions = createLions(models.lion);
+  group.add(lions.group);
   const matrix = new Matrix4();
 
   const meshes: InstancedMesh[] = [];
@@ -134,13 +112,6 @@ export function createActors(models: ActorModels): Actors {
 
   const painted = new MeshLambertMaterial({ vertexColors: true });
   const crackers = createPool(crackerGeometry(), painted);
-  // The left lion of a pair is red, the right one gold.
-  const redLion = createPool(lionGeometry(PALETTE.lantern_red, PALETTE.gold), painted);
-  const goldLion = createPool(lionGeometry(PALETTE.gold, PALETTE.lantern_red), painted);
-
-  // Drawn middle of each lion pair, so a step is a hop and not a jump.
-  const lionX = new Float32Array(LION_SLOTS);
-  const lionId = new Int32Array(LION_SLOTS).fill(-1);
 
   const bubbleMaterials = ([-1, 1] as const).map(
     (dir) => new SpriteMaterial({ map: bubbleTexture(dir), depthTest: false, fog: false }),
@@ -161,23 +132,11 @@ export function createActors(models: ActorModels): Actors {
     pool.setMatrixAt(pool.count++, matrix);
   }
 
-  function placeLion(o: ObstacleView, dt: number): void {
-    const target = (laneX(o.lanes[0]!) + laneX(o.lanes[1]!)) / 2;
-    const slot = o.id % LION_SLOTS;
-    if (lionId[slot] !== o.id) {
-      lionId[slot] = o.id;
-      lionX[slot] = target;
-    }
-    lionX[slot]! += (target - lionX[slot]!) * (1 - Math.exp(-LION_STEP_RATE * dt));
-    const x = lionX[slot]!;
-    const hop = (Math.min(Math.abs(target - x), LANE_WIDTH / 2) / LANE_WIDTH) * LION_HOP_HEIGHT;
-    const yaw = o.phase === 'shake' ? Math.sin(o.phaseT * LION_SHAKE_RATE) * LION_SHAKE_ANGLE : 0;
-    place(redLion, x + LANE_WIDTH / 2, hop, o.distance, yaw); // +x is screen left
-    place(goldLion, x - LANE_WIDTH / 2, hop, o.distance, yaw);
-  }
-
   return {
     group,
+    handle(events) {
+      lions.handle(events);
+    },
     update(state, dt) {
       for (let i = 0; i < meshes.length; i++) meshes[i]!.count = 0;
 
@@ -185,9 +144,7 @@ export function createActors(models: ActorModels): Actors {
       const { obstacles } = state;
       for (let i = 0; i < obstacles.length; i++) {
         const o = obstacles[i]!;
-        if (o.kind === 'lion') {
-          placeLion(o, dt);
-        } else if (o.kind === 'firecracker') {
+        if (o.kind === 'firecracker') {
           // Gone once it has blown up.
           if (o.phase !== 'idle' && o.phase !== 'fuse') continue;
           for (let l = 0; l < o.lanes.length; l++) {
@@ -203,11 +160,12 @@ export function createActors(models: ActorModels): Actors {
       }
       crowd.update(obstacles, state.distance, dt);
       dancers.update(obstacles, state.distance);
+      lions.update(obstacles, state.distance, state.time, dt);
       for (let i = 0; i < meshes.length; i++) meshes[i]!.instanceMatrix.needsUpdate = true;
       for (let i = bubbleCount; i < BUBBLES; i++) bubbles[i]!.visible = false;
     },
     reset() {
-      lionId.fill(-1);
+      lions.reset();
     },
   };
 }
