@@ -41,3 +41,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] conversation | TX-15 Put the dancer in, with the slide following the game's own timing
 
 ## [2026-12-19] conversation | TX-16 Put the lion pair in, swaying on each drum beat
+
+## [2026-12-19] conversation | TX-17 Replace the grey street with the street kit
