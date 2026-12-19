@@ -1,10 +1,10 @@
 import { readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { quantize, reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import type { Plugin } from 'vite';
+import type { HtmlTagDescriptor, Plugin } from 'vite';
 
 async function* glbFiles(dir: string): AsyncGenerator<string> {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -15,16 +15,36 @@ async function* glbFiles(dir: string): AsyncGenerator<string> {
 }
 
 /**
- * After the bundle is written, replaces every .glb that Vite copied from public/
+ * Preloads every .glb from the page, and after the bundle is written replaces every .glb that Vite copied from public/
  * into the output folder with a meshopt-compressed one. The sources stay as they are.
  */
 export function compressModels(): Plugin {
   let outDir = '';
+  let publicDir = '';
+  let base = '/';
   return {
     name: 'compress-models',
     apply: 'build',
     configResolved(config) {
       outDir = join(config.root, config.build.outDir);
+      publicDir = config.publicDir;
+      base = config.base;
+    },
+    // The models are fetched after the script runs; preloading them starts the downloads with
+    // the page instead. Their addresses never change, so the page can name them up front.
+    async transformIndexHtml(): Promise<HtmlTagDescriptor[]> {
+      const tags: HtmlTagDescriptor[] = [];
+      for await (const path of glbFiles(publicDir)) {
+        const href = base + relative(publicDir, path).split('\\').join('/');
+        tags.push({
+          tag: 'link',
+          attrs: { rel: 'preload', as: 'fetch', crossorigin: '', href },
+          injectTo: 'head',
+        });
+      }
+      return tags.sort((a, b) =>
+        a.attrs!.href!.toString().localeCompare(b.attrs!.href!.toString()),
+      );
     },
     async closeBundle() {
       await MeshoptEncoder.ready;
