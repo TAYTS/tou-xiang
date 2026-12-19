@@ -19,5 +19,13 @@ export const LABELS = {
   resume: { zh: '点击继续', en: 'Tap to resume' },
   retry: { zh: '再来一次', en: 'Retry' },
   drawing: { zh: '求签中…', en: 'Drawing your fortune…' },
-  first: { zh: '头香!', en: "You're first!" },
+  first: { zh: '头香', en: "You're first!" },
+  share: { zh: '分享', en: 'Share' },
+  saved: { zh: '已下载', en: 'Saved' },
+  savedLink: { zh: '已下载，链接已复制', en: 'Saved, link copied' },
 } as const satisfies Record<string, Text>;
+
+/** What a shared fortune says: 我抽到了上签 · I drew Great fortune. One line, both languages. */
+export function drewMessage(label: Text): string {
+  return `我抽到了${label.zh} · I drew ${label.en}`;
+}
