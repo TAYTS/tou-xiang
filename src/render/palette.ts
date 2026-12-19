@@ -39,15 +39,6 @@ export const PLACEHOLDER = {
   smoke_grey: 0x9a959c,
   dust_tan: 0xc2a988,
   // temple
-  temple_red: 0xb8261f,
-  temple_slate: 0x5b626c,
-  temple_ridge: 0x3d434c,
-  temple_stone: 0x8c8478,
-  temple_path: 0xa39a8b,
-  hall_wall: 0xc9b79a,
-  bronze: 0x7d6a45,
-  censer_sand: 0xcdbb95,
-  temple_lantern_glow: 0xff7030,
   incense_smoke: 0xd8d4dc,
 } as const;
 

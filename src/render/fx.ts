@@ -35,6 +35,7 @@ import {
   FLASH_GLOW,
   FLASH_GROWTH,
   FLASH_OPACITY,
+  FIRECRACKER_FUSE,
   FLASH_RADIUS,
   FLASH_S,
   FLASH_Y,
@@ -369,9 +370,9 @@ export function createFx(): Fx {
           if (o.phase === 'fuse') {
             if (crackle) {
               sparks.spawn(
-                x + rand(-0.3, 0.3),
-                0.15,
-                o.distance + rand(-0.5, 0.5),
+                x + FIRECRACKER_FUSE.x + rand(-0.06, 0.06),
+                FIRECRACKER_FUSE.y,
+                o.distance + FIRECRACKER_FUSE.z + rand(-0.06, 0.06),
                 rand(-1, 1),
                 rand(1, 2.5),
                 rand(-1, 1),

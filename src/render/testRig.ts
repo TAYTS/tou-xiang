@@ -7,6 +7,7 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   Object3D,
   VectorKeyframeTrack,
   type Vector3,
@@ -211,4 +212,31 @@ export function createLionModel() {
       ]),
   );
   return { scene, animations };
+}
+
+/**
+ * Stand-ins for the temple models: the gate scene has the meshes `temple_gate` (a forecourt
+ * slab, z 0 to 16) and `lanterns`, the censer is a drum with its sand top at `sandY`.
+ */
+export function createTempleModels(sandY: number) {
+  const gate = new Group();
+  const slab = new Mesh(
+    new BoxGeometry(18, 0.1, 16).translate(0, -0.05, 8),
+    new MeshStandardMaterial(),
+  );
+  slab.name = 'temple_gate';
+  const lanterns = new Mesh(
+    new BoxGeometry(0.4, 0.5, 0.4).translate(3, 3.5, 3),
+    new MeshStandardMaterial(),
+  );
+  lanterns.name = 'lanterns';
+  gate.add(slab, lanterns);
+  const censer = new Group();
+  const drum = new Mesh(
+    new BoxGeometry(1.4, sandY, 1.4).translate(0, sandY / 2, 0),
+    new MeshStandardMaterial(),
+  );
+  drum.name = 'censer';
+  censer.add(drum);
+  return { gate: { scene: gate }, censer: { scene: censer }, lanterns };
 }

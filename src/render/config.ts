@@ -107,6 +107,9 @@ export const BLOOM_THRESHOLD = 0.85;
 // so nothing of the temple is on the street before the plaza ends.
 export const GATE_Z = 4;
 export const CENSER_Z = 9;
+/** The gate's opening is this wide (metres) and its back is this far past the route end; the doors stand open beside it. */
+export const GATE_OPENING = 3.7;
+export const GATE_BACK_Z = 5;
 /** Where the runner stops to bow, this far in front of the censer. */
 export const BOW_GAP = 1.5;
 /** Top of the sand in the censer, where the sticks stand. */
@@ -114,8 +117,7 @@ export const SAND_Y = 0.92;
 /** The stick models: how far the foot is below the grip (the origin) and the tip above it, metres. */
 export const STICK_FOOT = 0.12;
 export const STICK_TIP = 0.4;
-/** Brightness of the lanterns and stick tips; above 1 passes the bloom threshold. */
-export const TEMPLE_LANTERN_GLOW = 2;
+/** Brightness of the stick tips; above 1 passes the bloom threshold. */
 export const STICK_TIP_GLOW = 3;
 
 // Incense smoke over the censer. The loop repeats every INCENSE_PUFFS * INCENSE_EVERY_S.
@@ -153,6 +155,9 @@ export const ENDING_CAMERA_Y = 2.3;
 export const ENDING_CAMERA_BACK = 2.8;
 export const ENDING_LOOK_HEIGHT = 1.1;
 export const ENDING_LOOK_BACK = 0.7; // in front of the censer
+/** The camera moves sideways to its end spot only once it is this far (metres) past the gate's back, and takes this long, seconds. */
+export const ENDING_GATE_CLEAR = 0.4;
+export const ENDING_SIDE_S = 1.2;
 
 // --- Actors ---
 
@@ -200,6 +205,10 @@ export const STALL_HAWKER_YAW = Math.PI;
 export const LION_STEP_RATE = 18;
 /** Lion pairs in the scene at once: the most seen in the draw window on 150 routes (2) plus two. */
 export const LION_POOL = 4;
+/** Firecracker strings in the scene at once: the most seen in the draw window on 3000 routes (10 lanes) plus six. */
+export const FIRECRACKER_POOL = 16;
+/** The lit end of a string (x, y, z from its middle on the ground), where the fuse spark sits, metres. */
+export const FIRECRACKER_FUSE = { x: 0.63, y: 0.2, z: 0 } as const;
 export const BUBBLE_WIDTH = 1.9;
 export const BUBBLE_HEIGHT = 0.95;
 export const BUBBLE_Y = 2.1;

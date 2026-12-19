@@ -52,6 +52,7 @@ import {
   WALL_X,
   YUANBAO_EVERY,
 } from './config';
+import { glowing } from './glow';
 import { PALETTE } from './palette';
 
 /** What a loaded .glb gives: a scene with one mesh in it. */
@@ -134,22 +135,6 @@ function meshOf(model: Model): Mesh {
   return found;
 }
 
-function glowing(material: Material): Material {
-  const glow = material.clone() as Material & {
-    isMeshStandardMaterial?: boolean;
-    emissive: Color;
-    emissiveMap: unknown;
-    emissiveIntensity: number;
-    map: unknown;
-  };
-  if (glow.isMeshStandardMaterial) {
-    glow.emissive.setRGB(1, 1, 1);
-    glow.emissiveMap = glow.map;
-    glow.emissiveIntensity = STREET_LANTERN_GLOW;
-  }
-  return glow;
-}
-
 function instanced(
   name: string,
   geometry: BufferGeometry,
@@ -220,14 +205,14 @@ export function createStreet(models: StreetModels): Street {
   const redLanterns = instanced(
     'lantern_red',
     red.geometry,
-    glowing(red.material as Material),
+    glowing(red.material as Material, STREET_LANTERN_GLOW),
     PIECE_COUNT * housesPerPiece,
     'none',
   );
   const yuanbaoLanterns = instanced(
     'lantern_yuanbao',
     yuanbao.geometry,
-    glowing(yuanbao.material as Material),
+    glowing(yuanbao.material as Material, STREET_LANTERN_GLOW),
     PIECE_COUNT * housesPerPiece,
     'none',
   );
@@ -297,10 +282,13 @@ export function createStreet(models: StreetModels): Street {
   let zFrom = 0;
   let zTo = 0;
   let zShadow = 0;
+  let zEnd = 0;
 
   function addPiece(piece: number): void {
     const z0 = piece * PIECE_LENGTH;
     const slot = slotOf(piece);
+    // Nothing is drawn past the end of the route: the temple stands there.
+    if (z0 + PIECE_LENGTH > zEnd) return;
     add(road, 0, 0, 0, z0);
 
     for (let side = 0; side < 2; side++) {
@@ -312,6 +300,7 @@ export function createStreet(models: StreetModels): Street {
         const index = slot * HOUSES_PER_SIDE + k;
         const zc = z0 + HOUSE_WIDTH * (k + 0.5);
         if (zc + HOUSE_WIDTH / 2 < zFrom || zc - HOUSE_WIDTH / 2 > zTo) continue;
+        if (zc + HOUSE_WIDTH / 2 > zEnd) continue;
         const set = side === 1 && zc < zShadow ? shadowHouses : houses;
         add(set[HOUSE_VARIANT[side]![index]!]!, yaw, sign * WALL_X, 0, zc);
         // Every LANTERN_EVERY-th hook holds a lantern, at a fixed interval; of those, every YUANBAO_EVERY-th is a 元宝 cluster.
@@ -373,6 +362,7 @@ export function createStreet(models: StreetModels): Street {
     // A house is left out when only its edge would show, in more than 90 % fog.
     zTo = Math.min(zFrom + FOG_FAR - HOUSE_WIDTH, end);
     zShadow = zFrom + SHADOW_REACH;
+    zEnd = end;
     for (const mesh of all) mesh.count = 0;
     const lo = Math.floor(zFrom / PIECE_LENGTH);
     const hi = Math.min(lo + PIECE_COUNT - 1, Math.ceil(zTo / PIECE_LENGTH) - 1);

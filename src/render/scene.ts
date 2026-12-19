@@ -95,7 +95,10 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
   const player = createPlayer(assets.player.scene, assets.player.animations, assets.sticks.scene);
   scene.add(player.root);
 
-  const temple = createTemple(assets.sticks.scene);
+  const temple = createTemple(assets.sticks.scene, {
+    gate: assets.templeGate,
+    censer: assets.censer,
+  });
   scene.add(temple.group);
   const ending = createEnding(temple);
 
