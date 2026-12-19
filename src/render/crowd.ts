@@ -15,10 +15,12 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { ObstacleView } from '../sim/types';
 import {
   CLIP_OFFSET_STEP,
+  CROWD_ADULT_SHARE,
   CROWD_DRAW_AHEAD_M,
   CROWD_POOL,
   HAWKER_Z,
   laneX,
+  LOOK_STEP,
   STALL_HAWKER_YAW,
   STREET_FACING_YAW,
 } from './config';
@@ -29,11 +31,16 @@ export interface Model {
   readonly animations: readonly AnimationClip[];
 }
 
+/** Three looks of one character, in the order a, b, c. */
+type Three<T> = readonly [T, T, T];
+
 export interface CrowdModels {
   readonly childA: Model;
   readonly childB: Model;
-  readonly parentChild: Model;
-  readonly hawker: Model;
+  /** The three adults, drawn in place of some of the children. */
+  readonly crowd: Three<Model>;
+  readonly parentChild: Three<Model>;
+  readonly hawker: Three<Model>;
   readonly stallBaozi: Model;
   readonly stallNoodle: Model;
 }
@@ -81,10 +88,24 @@ function prepare(object: Object3D): void {
   });
 }
 
+/** A number in [0, 1) from an obstacle id alone: stable, and the ids next to each other are far apart. */
+function look(id: number): number {
+  return (id * LOOK_STEP) % 1;
+}
+
+const ADULTS = ['crowd_a', 'crowd_b', 'crowd_c'] as const;
+const PAIRS = ['parent_child_a', 'parent_child_b', 'parent_child_c'] as const;
+const BAOZI = ['stall_baozi_a', 'stall_baozi_b', 'stall_baozi_c'] as const;
+const NOODLE = ['stall_noodle_a', 'stall_noodle_b', 'stall_noodle_c'] as const;
+
 function kindOf(o: ObstacleView): CrowdKind | null {
-  if (o.kind === 'child') return o.variant === 'b' ? 'child_b' : 'child_a';
-  if (o.kind === 'parent_child') return 'parent_child';
-  if (o.kind === 'stall') return o.variant === 'noodle' ? 'stall_noodle' : 'stall_baozi';
+  const u = look(o.id);
+  if (o.kind === 'child') {
+    if (u >= CROWD_ADULT_SHARE) return o.variant === 'b' ? 'child_b' : 'child_a';
+    return ADULTS[Math.floor((u / CROWD_ADULT_SHARE) * 3)]!;
+  }
+  if (o.kind === 'parent_child') return PAIRS[Math.floor(u * 3)]!;
+  if (o.kind === 'stall') return (o.variant === 'noodle' ? NOODLE : BAOZI)[Math.floor(u * 3)]!;
   return null;
 }
 
@@ -125,18 +146,27 @@ export function createCrowd(models: CrowdModels): Crowd {
     return { slots, ids: new Int32Array(count).fill(-1), seen: new Uint32Array(count) };
   }
 
+  const [crowdA, crowdB, crowdC] = models.crowd;
+  const [pairA, pairB, pairC] = models.parentChild;
+  const [hawkerA, hawkerB, hawkerC] = models.hawker;
+  const idle = (count: number, m: Model) => makePool(count, STREET_FACING_YAW, m, 'idle', null);
+  const stall = (count: number, hawker: Model, cart: Model) =>
+    makePool(count, 0, hawker, 'stir', cart);
   const pools: Readonly<Record<CrowdKind, Pool>> = {
     child_a: makePool(CROWD_POOL.child_a, STREET_FACING_YAW, models.childA, 'idle_sway', null),
     child_b: makePool(CROWD_POOL.child_b, STREET_FACING_YAW, models.childB, 'idle_sway', null),
-    parent_child: makePool(
-      CROWD_POOL.parent_child,
-      STREET_FACING_YAW,
-      models.parentChild,
-      'idle',
-      null,
-    ),
-    stall_baozi: makePool(CROWD_POOL.stall_baozi, 0, models.hawker, 'stir', models.stallBaozi),
-    stall_noodle: makePool(CROWD_POOL.stall_noodle, 0, models.hawker, 'stir', models.stallNoodle),
+    crowd_a: idle(CROWD_POOL.crowd_a, crowdA),
+    crowd_b: idle(CROWD_POOL.crowd_b, crowdB),
+    crowd_c: idle(CROWD_POOL.crowd_c, crowdC),
+    parent_child_a: idle(CROWD_POOL.parent_child_a, pairA),
+    parent_child_b: idle(CROWD_POOL.parent_child_b, pairB),
+    parent_child_c: idle(CROWD_POOL.parent_child_c, pairC),
+    stall_baozi_a: stall(CROWD_POOL.stall_baozi_a, hawkerA, models.stallBaozi),
+    stall_baozi_b: stall(CROWD_POOL.stall_baozi_b, hawkerB, models.stallBaozi),
+    stall_baozi_c: stall(CROWD_POOL.stall_baozi_c, hawkerC, models.stallBaozi),
+    stall_noodle_a: stall(CROWD_POOL.stall_noodle_a, hawkerA, models.stallNoodle),
+    stall_noodle_b: stall(CROWD_POOL.stall_noodle_b, hawkerB, models.stallNoodle),
+    stall_noodle_c: stall(CROWD_POOL.stall_noodle_c, hawkerC, models.stallNoodle),
   };
   const all = Object.values(pools);
 

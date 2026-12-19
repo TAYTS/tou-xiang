@@ -120,17 +120,31 @@ export const OBSTACLE_BOX = {
 /** The characters face +Z; turned this much they face the runner coming towards them. */
 export const STREET_FACING_YAW = Math.PI;
 /**
- * Street characters in the scene at once, per model: the most seen in any window of
- * CROWD_DRAW_AHEAD_M ahead and LIVE_BEHIND_M behind on 3000 routes (7, 2, 7, 5, 5) plus two.
- * An obstacle that finds its pool full is left out.
+ * Street characters in the scene at once, per drawn look: the most seen in any window of
+ * CROWD_DRAW_AHEAD_M ahead and LIVE_BEHIND_M behind on 3000 routes (6 and 2 for the children, 2 for
+ * each adult, 4 for each pair, 4 for each stall) plus two. A stall is named by its cart and its
+ * hawker. An obstacle that finds its pool full is left out.
  */
 export const CROWD_POOL = {
-  child_a: 9,
+  child_a: 8,
   child_b: 4,
-  parent_child: 9,
-  stall_baozi: 7,
-  stall_noodle: 7,
+  crowd_a: 4,
+  crowd_b: 4,
+  crowd_c: 4,
+  parent_child_a: 6,
+  parent_child_b: 6,
+  parent_child_c: 6,
+  stall_baozi_a: 6,
+  stall_baozi_b: 6,
+  stall_baozi_c: 6,
+  stall_noodle_a: 6,
+  stall_noodle_b: 6,
+  stall_noodle_c: 6,
 } as const;
+/** The share of the `child` obstacles that are drawn as one of the three adults. */
+export const CROWD_ADULT_SHARE = 0.5;
+/** Added to the obstacle id for each one's look, as a share of the range (sqrt 2 - 1: neighbours differ). */
+export const LOOK_STEP = 0.4142135624;
 /** Characters further ahead than this are lost in the fog (FOG_FAR plus the camera's distance), metres. */
 export const CROWD_DRAW_AHEAD_M = 70;
 /** Added to the obstacle id for each one's start point in its clip, as a share of the clip (the golden ratio). */
