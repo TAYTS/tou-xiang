@@ -1,5 +1,5 @@
 """A string of firecrackers laid in a zigzag across one lane, with a short fuse. One mesh, no rig; sparks and the blast
-are done in code. Origin on the ground at the centre; at most 1.2 m wide (X), 0.6 m deep (Z), under 0.3 m high."""
+are done in code. Origin on the ground at the centre; at most 1.35 m wide (X), 0.7 m deep (Z), 0.25 m high."""
 
 import math
 import sys
@@ -7,49 +7,71 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import out_dir, palette_material, reset_scene  # noqa: E402
+import bpy  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from common import OUT, setup_pictures  # noqa: E402
 from street_kit import Kit, deliver, to_blender  # noqa: E402
 
-RADIUS = 0.02
-LENGTH = 0.14
-CORD = [(-0.45, -0.18), (-0.225, 0.18), (0.0, -0.18), (0.225, 0.18), (0.45, -0.18)]  # (x, z), a zigzag across the lane
-SPACING = 0.062
+RADIUS = 0.08
+LENGTH = 0.28
+TURN = math.radians(28)  # each shell's angle off the Z axis (across the lane)
+PITCH = -0.188  # between shells of one column, along X (towards -X from the first): they lie side by side, almost touching
+FIRST = 0.599
+PAIRS = 6
+# two columns of straight shells meeting in the middle of the lane, each shell turned 28 degrees off the stack and a half
+# step along from its partner, like the bunch of firecrackers hung on a string, here laid flat on the ground
 
 
-def cracker(kit, at, along, colour):
-    """A red cylinder with gold ends lying on the ground, starting at `at` (x, z) and running `along` (unit x, z)."""
-    pts = [(at[0] + along[0] * d, RADIUS * 1.1, at[1] + along[1] * d) for d in (0.0, 0.012, LENGTH - 0.012, LENGTH)]
+def cracker(kit, inner, side, colour):
+    """A red cylinder with gold caps lying on the ground. `inner` is the (x, z) of the end at the middle of the lane;
+    the shell runs from there outwards to `side` (+1: towards +Z, -1: towards -Z) and on towards -X."""
     r = RADIUS
+    along = (-math.sin(TURN), side * math.cos(TURN))
     kit.tube(
         [
-            (to_blender(pts[0]), r * 1.1, r * 1.1, {}, "gold"),
-            (to_blender(pts[1]), r, r, {}, colour),
-            (to_blender(pts[2]), r * 1.1, r * 1.1, {}, "gold"),
-            (to_blender(pts[3]), r * 1.1, r * 1.1, {}, "gold"),
+            (to_blender((inner[0] + along[0] * d * LENGTH, r * 1.04, inner[1] + along[1] * d * LENGTH)), r * w, r * w, {}, c)
+            for d, w, c in ((0.0, 1.04, "gold"), (0.14, 1.0, colour), (0.86, 1.04, "gold"), (1.0, 1.04, "gold"))
         ],
-        5,
+        8,
     )
 
 
 def build_rig(kit):
-    count = 0
-    for (x0, z0), (x1, z1) in zip(CORD, CORD[1:]):
-        length = math.hypot(x1 - x0, z1 - z0)
-        d = ((x1 - x0) / length, (z1 - z0) / length)
-        kit.bar((x0, z0), (x1, z1), 0.022, 0.0, 0.026, "gold", axis="y", ends=("+",))  # the cord
-        n = (d[1], -d[0])  # sideways, on the ground
-        steps = int(length / SPACING)
-        for k in range(steps):
-            side = 1 if k % 2 == 0 else -1
-            t = (k + 0.5) * length / steps
-            at = (x0 + d[0] * t, z0 + d[1] * t)
-            cracker(kit, at, (n[0] * side, n[1] * side), "lantern_red" if count % 3 else "deep_red")
-            count += 1
-    # the short fuse: a dark twisted cord rising from the last end, with a glowing-orange tip
-    end = (CORD[-1][0], 0.026, CORD[-1][1])
-    path = [end, (0.5, 0.035, -0.22), (0.54, 0.07, -0.25), (0.56, 0.12, -0.27)]
+    for k in range(PAIRS):
+        cracker(kit, (FIRST + k * PITCH, -0.062), -1, "lantern_red")
+        cracker(kit, (FIRST + PITCH / 2 + k * PITCH, 0.062), 1, "lantern_red")
+    # the short fuse: a dark twisted cord from between the first pair, rising over the +X end to a glowing-orange tip
+    path = [(0.44, 0.14, 0.0), (0.52, 0.16, 0.0), (0.58, 0.18, 0.0), (0.63, 0.2, 0.0)]
     for a, b in zip(path, path[1:]):
-        kit.cylinder(a, b, 0.011, 0.011, "hair_black", sides=4)
-    kit.ball((0.56, 0.135, -0.27), (0.018, 0.018, 0.018), "amber_light", sides=6, bands=4)
+        kit.cylinder(a, b, 0.016, 0.016, "hair_black", sides=4)
+    kit.ball((0.63, 0.2, 0.0), (0.026, 0.026, 0.026), "amber_light", sides=6, bands=4)
+
+
+def game_view(path, rig_file):
+    """Two rigs on two lanes (x = 0 and 1.4), seen from the game's chase camera (0.7, 2.4, -6) looking at (0.7, 0.3, 0)."""
+    reset_scene()
+    setup_pictures((960, 540))
+    scene = bpy.context.scene
+    ground = bpy.data.materials.new("ground")
+    ground.use_nodes = True
+    node = next(n for n in ground.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    node.inputs["Base Color"].default_value = (0.2, 0.22, 0.3, 1)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=to_blender((0.7, -0.01, 3)), scale=(6, 20, 0.02))
+    bpy.context.object.data.materials.append(ground)
+    for x in (0.0, 1.4):
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(rig_file))
+        for o in [o for o in bpy.data.objects if o not in before and o.parent is None]:
+            o.location = Vector(to_blender((x, 0.0, 0.0)))
+    camera = scene.camera
+    camera.data.type = "PERSP"
+    camera.data.sensor_fit = "VERTICAL"
+    camera.data.angle = math.radians(60)
+    camera.data.clip_start, camera.data.clip_end = 0.1, 100
+    camera.location = Vector(to_blender((0.7, 2.4, -6.0)))
+    camera.rotation_euler = (Vector(to_blender((0.7, 0.3, 0.0))) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
@@ -69,10 +91,11 @@ if __name__ == "__main__":
             "back.png": dict(direction=(0, 0.5, 1), centre=(0, 0.05, 0), width=1.5),
             "top.png": dict(direction=(0, 1, -0.001), centre=(0, 0, 0), width=1.5),
         },
-        inside={"x": (-0.6, 0.6), "z": (-0.3, 0.3), "y": (0.0, 0.3)},
+        inside={"x": (-0.675, 0.675), "z": (-0.36, 0.36), "y": (0.0, 0.25)},
         one_mesh=True,
         notes=[
-            "Lies across the lane on the ground: a zigzag cord with 36-ish firecrackers (red cylinders with gold ends) and a short fuse at the +X end.",
+            "Lies across the lane on the ground: two columns of 6 big firecrackers (red cylinders with gold caps) and a short fuse at the +X end.",
             "Facing: none, lies flat; origin on the ground at the centre.",
         ],
     )
+    game_view(OUT / "firecracker_rig" / "game_view.png", assets / "props" / "firecracker_rig.glb")
