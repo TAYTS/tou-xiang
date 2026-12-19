@@ -34,9 +34,9 @@ describe('the checker', () => {
       distance: at,
       placement: { kind: 'lion', at, pattern: [lock], lock },
     });
-    // The first row starts at 3 m: just room for one lane change from the start lane.
-    expect(findUnfair([stall(3.5, 1)])).toBeNull();
-    expect(findUnfair([stall(3.499, 1)])).toEqual({ row: 0, fromLane: 1 });
+    // The first row starts at 2.8 m: just room for one lane change from the start lane.
+    expect(findUnfair([stall(3.3, 1)])).toBeNull();
+    expect(findUnfair([stall(3.299, 1)])).toEqual({ row: 0, fromLane: 1 });
 
     // Row 0 is 9-11 m, open on the left: the stall ends inside the lion's zone, so it must
     // not pull the row's end back. Row 1 is open on the right, two lanes away, and starts
@@ -47,8 +47,8 @@ describe('the checker', () => {
       stall(at - 0.2, 0),
       lion(at, 'left'),
     ];
-    expect(findUnfair(street(18))).toBeNull(); // 11 to 17 m: 6 m clear
-    expect(findUnfair(street(17.999))).toEqual({ row: 1, fromLane: 0 });
+    expect(findUnfair(street(17.6))).toBeNull(); // 11 to 16.6 m: 5.6 m clear
+    expect(findUnfair(street(17.599))).toEqual({ row: 1, fromLane: 0 });
   });
 
   test('rejects a fully blocked row', () => {
@@ -58,15 +58,15 @@ describe('the checker', () => {
     });
   });
 
-  test('two lanes need 6 m clear', () => {
+  test('two lanes need 5.6 m clear', () => {
     const street = (gap: number) => [
       stall(10, 1),
       stall(10, 2),
       stall(11 + gap, 0),
       stall(11 + gap, 1),
     ];
-    expect(findUnfair(street(5.9))).toEqual({ row: 1, fromLane: 0 });
-    expect(findUnfair(street(6))).toBeNull();
+    expect(findUnfair(street(5.5))).toEqual({ row: 1, fromLane: 0 });
+    expect(findUnfair(street(5.6))).toBeNull();
   });
 
   test('uses the final position of moving hazards', () => {
