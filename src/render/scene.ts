@@ -78,7 +78,7 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
   const street = createStreet();
   scene.add(street.group);
 
-  const actors = createActors();
+  const actors = createActors(assets);
   scene.add(actors.group);
 
   const fx = createFx();

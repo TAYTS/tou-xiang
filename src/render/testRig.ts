@@ -113,3 +113,27 @@ export function createRig(): Rig {
 
   return { model, clips, sticks, at: (name) => model.getObjectByName(name)!.position };
 }
+
+/**
+ * A stand-in for a street character or a stall: a group named `name` with a `marker` node whose
+ * x position follows the clip's own time (0 at the start, `duration` at the end), so a test can
+ * read where in its clip a copy is. `clipName` is empty for a model without a clip.
+ */
+export function createPropModel(name: string, clipName = '', duration = 2) {
+  const scene = new Group();
+  scene.name = name;
+  const marker = new Object3D();
+  marker.name = 'marker';
+  scene.add(marker);
+  const cube = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+  cube.name = `${name}_mesh`;
+  scene.add(cube);
+  const animations = clipName
+    ? [
+        new AnimationClip(clipName, duration, [
+          new VectorKeyframeTrack('marker.position', [0, duration], [0, 0, 0, duration, 0, 0]),
+        ]),
+      ]
+    : [];
+  return { scene, animations };
+}

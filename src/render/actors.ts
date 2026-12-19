@@ -27,6 +27,7 @@ import {
   LION_STEP_RATE,
   OBSTACLE_BOX,
 } from './config';
+import { createCrowd, type CrowdModels } from './crowd';
 import { css, PALETTE, PLACEHOLDER } from './palette';
 import { box } from './street';
 
@@ -36,11 +37,10 @@ const BUBBLES = 4;
 const LION_SLOTS = 64; // far more than the obstacle ids in one live window
 
 type BoxKind = keyof typeof OBSTACLE_BOX;
+/** Drawn by the crowd, as models. */
+type CrowdObstacle = 'child' | 'parent_child' | 'stall';
 
 const BOX_COLOR: Readonly<Record<BoxKind, number>> = {
-  child: PLACEHOLDER.child_blue,
-  parent_child: PALETTE.jade,
-  stall: PALETTE.skin_tan,
   dancer: PLACEHOLDER.dancer_purple,
 };
 
@@ -128,8 +128,10 @@ interface Actors {
   reset(): void;
 }
 
-export function createActors(): Actors {
+export function createActors(models: CrowdModels): Actors {
   const group = new Group();
+  const crowd = createCrowd(models);
+  group.add(crowd.group);
   const unit = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const matrix = new Matrix4();
 
@@ -144,7 +146,7 @@ export function createActors(): Actors {
     return pool;
   }
 
-  const pools = {} as Record<Exclude<ObstacleKind, 'lion'>, InstancedMesh>;
+  const pools = {} as Record<Exclude<ObstacleKind, 'lion' | CrowdObstacle>, InstancedMesh>;
   for (const kind of Object.keys(OBSTACLE_BOX) as BoxKind[]) {
     pools[kind] = createPool(unit, new MeshLambertMaterial({ color: BOX_COLOR[kind] }));
   }
@@ -209,7 +211,7 @@ export function createActors(): Actors {
           for (let l = 0; l < o.lanes.length; l++) {
             place(pools.firecracker, laneX(o.lanes[l]!), 0, o.distance, 0);
           }
-        } else {
+        } else if (o.kind !== 'child' && o.kind !== 'parent_child' && o.kind !== 'stall') {
           const pool = pools[o.kind];
           if (pool.count >= POOL_SIZE) continue;
           const { width, height } = OBSTACLE_BOX[o.kind];
@@ -226,6 +228,7 @@ export function createActors(): Actors {
           }
         }
       }
+      crowd.update(obstacles, state.distance, dt);
       for (let i = 0; i < meshes.length; i++) meshes[i]!.instanceMatrix.needsUpdate = true;
       for (let i = bubbleCount; i < BUBBLES; i++) bubbles[i]!.visible = false;
     },
