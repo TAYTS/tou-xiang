@@ -1,8 +1,10 @@
 <script lang="ts">
   // Every screen over the canvas. It reads the bridge and never writes to it.
   import type { UiState } from '../bridge.svelte';
+  import { LABELS } from '../labels';
   import Banner from './Banner.svelte';
   import Hud from './Hud.svelte';
+  import Pair from './Pair.svelte';
   import Qian from './Qian.svelte';
   import Result from './Result.svelte';
   import Title from './Title.svelte';
@@ -23,9 +25,9 @@
   {/if}
   {#if view.phase === 'title'}<Title load={view.load} fraction={view.loadFraction} />{/if}
   {#if view.phase === 'ending' || view.phase === 'shake'}
-    <div class="skip">点击跳过 · Tap to skip</div>
+    <div class="skip"><Pair text={LABELS.skip} /></div>
   {/if}
   {#if view.phase === 'shake'}<Qian />{/if}
   {#if view.phase === 'result'}<Result {view} {onRetry} />{/if}
-  {#if view.paused}<div class="screen paused">点击继续 · Tap to resume</div>{/if}
+  {#if view.paused}<div class="screen paused"><p><Pair text={LABELS.resume} /></p></div>{/if}
 </div>

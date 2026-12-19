@@ -20,7 +20,8 @@ function setup(onRetry = () => {}) {
 describe('App', () => {
   it('starts on the title with the loading bar', () => {
     const { ui, write } = setup();
-    expect(ui.querySelector('.title .hint')?.textContent).toContain('Loading');
+    expect(ui.querySelector('.title .hint .zh')?.textContent).toBe('加载中…');
+    expect(ui.querySelector('.title .hint .en')?.textContent).toBe('Loading…');
     expect(ui.querySelector('.loadbar')).not.toBeNull();
     write.loadFraction = 0.5;
     flushSync();
@@ -55,7 +56,10 @@ describe('App', () => {
   it('splits the banner at its commas and restarts it on each new one', () => {
     const { ui, write } = setup();
     write.phase = 'run';
-    write.banner = '千里之行，始于足下';
+    write.banner = {
+      zh: '千里之行，始于足下',
+      en: 'A journey of a thousand miles begins with one step',
+    };
     write.bannerSeq = 1;
     flushSync();
     const first = ui.querySelector('.banner');
@@ -63,6 +67,9 @@ describe('App', () => {
       '千里之行，',
       '始于足下',
     ]);
+    expect(ui.querySelector('.banner .en')?.textContent).toBe(
+      'A journey of a thousand miles begins with one step',
+    );
     write.bannerSeq = 2;
     flushSync();
     expect(ui.querySelector('.banner')).not.toBe(first);
@@ -72,12 +79,14 @@ describe('App', () => {
     const { ui, write } = setup();
     write.phase = 'ending';
     flushSync();
-    expect(ui.querySelector('.skip')).not.toBeNull();
+    expect(ui.querySelector('.skip .zh')?.textContent).toBe('点击跳过');
+    expect(ui.querySelector('.skip .en')?.textContent).toBe('Tap to skip');
     expect(ui.querySelector('.qian')).toBeNull();
     write.phase = 'shake';
     flushSync();
     expect(ui.querySelector('.skip')).not.toBeNull();
     expect(ui.querySelector('.qian')).not.toBeNull();
+    expect(ui.querySelector('.qian .en')?.textContent).toBe('Drawing your fortune…');
   });
 
   it('shows the result card and calls onRetry from the button', () => {
@@ -85,12 +94,16 @@ describe('App', () => {
     const { ui, write } = setup(onRetry);
     write.phase = 'result';
     write.tier = 2;
-    write.blessing = '万事如意';
-    write.heading = '头香!';
+    write.blessing = { zh: '万事如意', en: 'May all go as you wish' };
+    write.heading = { zh: '头香!', en: "You're first!" };
     write.arrived = true;
     flushSync();
     expect(ui.querySelector('.result.arrived')).not.toBeNull();
-    expect(ui.querySelector('.tier')?.textContent).toBe('上签');
+    expect(ui.querySelector('.tier .zh')?.textContent).toBe('上签');
+    expect(ui.querySelector('.tier .en')?.textContent).toBe('Great fortune');
+    expect(ui.querySelector('.blessing .en')?.textContent).toBe('May all go as you wish');
+    expect(ui.querySelector('.retry .zh')?.textContent).toBe('再来一次');
+    expect(ui.querySelector('.retry .en')?.textContent).toBe('Retry');
     ui.querySelector<HTMLButtonElement>('.retry')!.click();
     expect(onRetry).toHaveBeenCalledOnce();
   });
@@ -99,7 +112,8 @@ describe('App', () => {
     const { ui, write } = setup();
     write.paused = true;
     flushSync();
-    expect(ui.querySelector('.paused')).not.toBeNull();
+    expect(ui.querySelector('.paused .zh')?.textContent).toBe('点击继续');
+    expect(ui.querySelector('.paused .en')?.textContent).toBe('Tap to resume');
     expect(ui.querySelector('#ui')?.classList.contains('is-paused')).toBe(true);
   });
 });

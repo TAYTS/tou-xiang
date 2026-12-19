@@ -1,21 +1,23 @@
 <script lang="ts">
   import type { UiState } from '../bridge.svelte';
+  import { LABELS } from '../labels';
+  import Pair from './Pair.svelte';
 
   const { load, fraction }: { load: UiState['load']; fraction: number } = $props();
 
   const HINTS = {
-    loading: '加载中… · Loading…',
-    ready: '点击开始 · Tap to start',
-    failed: '加载失败，点击重试 · Tap to retry',
+    loading: LABELS.loading,
+    ready: LABELS.start,
+    failed: LABELS.loadFailed,
   } as const;
 </script>
 
 <div class="screen title">
-  <h1>头香</h1>
-  <p class="sub">TOU XIANG</p>
-  <p class="hint">{HINTS[load]}</p>
+  <h1>{LABELS.title.zh}</h1>
+  <p class="sub">{LABELS.title.en}</p>
+  <p class="hint"><Pair text={HINTS[load]} /></p>
   {#if load === 'loading'}
-    <div class="loadbar" role="progressbar" aria-label="加载 Loading">
+    <div class="loadbar" role="progressbar" aria-label="{LABELS.loading.zh} {LABELS.loading.en}">
       <b style:transform="scaleX({fraction})"></b>
     </div>
   {/if}

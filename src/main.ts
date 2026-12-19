@@ -1,6 +1,7 @@
 // The small first script: it downloads the game's code and the first street's models, filling the
 // title's bar as they arrive, then starts the game. Imports no three.js, so the title and bar show before that code has loaded.
 
+import { LABELS } from './ui/labels';
 import { createLoadProgress, readWithProgress } from './ui/loadProgress';
 
 /** Written into index.html by the build: the game chunk's address and the sizes of the files. */
@@ -50,7 +51,15 @@ main().catch((error: unknown) => {
   console.error(error);
   // The game's own screens are not there; offer a reload on the title.
   const hint = document.querySelector('.title .hint');
-  if (hint) hint.textContent = '加载失败，点击重试 · Tap to retry';
+  if (hint) {
+    const zh = document.createElement('span');
+    zh.className = 'zh';
+    zh.textContent = LABELS.loadFailed.zh;
+    const en = document.createElement('span');
+    en.className = 'en';
+    en.textContent = LABELS.loadFailed.en;
+    hint.replaceChildren(zh, en);
+  }
   document.querySelector('.title .loadbar')?.setAttribute('hidden', '');
   window.addEventListener('pointerup', () => location.reload());
 });
