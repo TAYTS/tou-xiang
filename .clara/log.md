@@ -47,3 +47,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] conversation | TX-18 Put the temple and censer into the ending
 
 ## [2026-12-19] conversation | TX-37 Replace the firecracker placeholder with the firecracker rig model
+
+## [2026-12-19] conversation | TX-19 Compress the models into the build output

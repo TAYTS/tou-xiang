@@ -2,6 +2,7 @@
 
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export interface Assets {
   /** The rigged player and his clips. */
@@ -62,6 +63,7 @@ const TABLE_ROUND_URL = `${ASSETS}props/table_round.glb`;
 /** Rejects if any file is missing or broken. */
 export async function loadAssets(): Promise<Assets> {
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const urls = [
     PLAYER_URL,
     STICKS_URL,
