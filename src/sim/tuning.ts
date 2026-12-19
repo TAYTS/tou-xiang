@@ -45,7 +45,7 @@ export const HIT_DEPTH_M: Readonly<Record<ObstacleKind, number>> = {
 /** A firecracker's fuse, the warning before the blast, seconds. Never under 0.8. */
 export const FIRECRACKER_WARN_S = 0.8;
 /** How long a firecracker blasts, which is when it hurts, seconds. */
-export const FIRECRACKER_BLAST_S = 0.6;
+export const FIRECRACKER_BLAST_S = 0.5;
 /**
  * How long before the runner arrives the blast starts, seconds, so its flash and smoke
  * are on screen while passing. Keep it under FIRECRACKER_BLAST_S, or the blast is over

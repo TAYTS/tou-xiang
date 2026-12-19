@@ -164,3 +164,10 @@ test('a bot that reacts to the warnings is never hit, over 500 seeds', () => {
   expect(hit).toEqual([]);
   expect(Math.min(...Object.values(met))).toBeGreaterThan(500);
 }, 120_000);
+
+test('a firecracker no longer hurts a runner who is past its middle', () => {
+  const { o } = approach({ kind: 'firecracker', at: 0, lanes: [0, 1], warnS: 0.8 }, 10);
+  o.phase = 'blast';
+  expect(findHit([o], 0, o.distance - 0.1, o.distance + 0.1)).not.toBeNull();
+  expect(findHit([o], 0, o.distance + 0.01, o.distance + 0.1)).toBeNull();
+});
