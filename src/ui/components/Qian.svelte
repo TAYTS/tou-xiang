@@ -1,4 +1,9 @@
+<script lang="ts">
+  import { LABELS } from '../labels';
+  import Pair from './Pair.svelte';
+</script>
+
 <div class="screen qian">
   <div class="tube"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>签</b></div>
-  <p>求签中…</p>
+  <p><Pair text={LABELS.drawing} /></p>
 </div>

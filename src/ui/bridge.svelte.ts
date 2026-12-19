@@ -1,6 +1,8 @@
 // The one place the game and the Svelte screens meet. The game writes this small state, once a
 // frame or when something changes, and the components only read it. It holds no sim objects.
 
+import type { Text } from './labels';
+
 /** Where the player is in a run; it decides which screen shows. */
 export type UiPhase = 'title' | 'run' | 'ending' | 'shake' | 'result';
 
@@ -17,15 +19,16 @@ export interface UiState {
   progress: number;
   /** The last stick is burning: the red edge pulses. */
   warning: boolean;
-  /** The proverb on the banner; empty when there is none. */
-  banner: string;
+  /** The proverb on the banner; null when there is none. */
+  banner: Text | null;
   /** Counts up with each banner, so a new one restarts the animation. */
   bannerSeq: number;
   /** The result card. */
   tier: 0 | 1 | 2 | 3;
-  blessing: string;
-  /** The line above the card; empty after a fall. */
-  heading: string;
+  /** The blessing line; null after a fall. */
+  blessing: Text | null;
+  /** The line above the card; null after a fall. */
+  heading: Text | null;
   /** The card drops in after an arrival, not after a fall. */
   arrived: boolean;
 }
@@ -48,11 +51,11 @@ export function createBridge(): UiBridge {
     sticks: 3,
     progress: 0,
     warning: false,
-    banner: '',
+    banner: null,
     bannerSeq: 0,
     tier: 0,
-    blessing: '',
-    heading: '',
+    blessing: null,
+    heading: null,
     arrived: false,
   });
   return { view: state, write: state, onRetry: () => {} };

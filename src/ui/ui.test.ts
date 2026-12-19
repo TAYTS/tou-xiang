@@ -21,7 +21,7 @@ describe('createUi', () => {
     const { ui, write } = setup();
     ui.startRun();
     expect(write.phase).toBe('run');
-    expect(write.banner).toBe('');
+    expect(write.banner).toBeNull();
   });
 
   it('writes sticks and progress, and warns on the last stick of a live run', () => {
@@ -39,11 +39,11 @@ describe('createUi', () => {
     const { ui, write } = setup();
     ui.startRun();
     ui.handle([{ type: 'banner', key: 'lion' }]);
-    expect(write.banner).toBe('好事多磨');
+    expect(write.banner).toEqual({ zh: '好事多磨', en: 'Good things take time' });
     ui.handle([{ type: 'banner', key: 'stall' }]);
     expect(write.bannerSeq).toBe(2);
     ui.showEnding();
-    expect(write.banner).toBe('');
+    expect(write.banner).toBeNull();
     expect(write.phase).toBe('ending');
   });
 
@@ -59,8 +59,8 @@ describe('createUi', () => {
     expect(write).toMatchObject({
       phase: 'result',
       tier: 3,
-      blessing: '心想事成',
-      heading: '头香!',
+      blessing: { zh: '心想事成', en: 'May all your wishes come true' },
+      heading: { zh: '头香!', en: "You're first!" },
       arrived: true,
     });
   });
@@ -70,7 +70,7 @@ describe('createUi', () => {
     ui.startRun();
     ui.handle([{ type: 'fortune_draw', tier: 0, pick: 0.5 }]);
     ui.showResult('fallen');
-    expect(write).toMatchObject({ tier: 0, blessing: '', heading: '', arrived: false });
+    expect(write).toMatchObject({ tier: 0, blessing: null, heading: null, arrived: false });
   });
 
   it('shows no result before a draw', () => {

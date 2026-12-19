@@ -4,6 +4,7 @@
 // the sim.
 
 import { blessingText } from './fortunes';
+import { LABELS } from './labels';
 import { proverbText } from './proverbs';
 import type { UiState } from './bridge.svelte';
 import type { FrameState, PlayerView, SimEvent } from '../sim/types';
@@ -30,7 +31,7 @@ export function createUi(out: UiState): Ui {
 
   /** The ending and the result show no banner and no warning. */
   function clearOverlays(): void {
-    out.banner = '';
+    out.banner = null;
     out.warning = false;
   }
 
@@ -71,9 +72,9 @@ export function createUi(out: UiState): Ui {
       const fell = status === 'fallen';
       clearOverlays();
       out.tier = draw.tier;
-      out.blessing = draw.tier === 0 ? '' : blessingText(draw.tier, draw.pick);
+      out.blessing = draw.tier === 0 ? null : blessingText(draw.tier, draw.pick);
       // After a fall the card's label is the 再接再厉 headline, so it is not repeated above.
-      out.heading = fell ? '' : '头香!';
+      out.heading = fell ? null : LABELS.first;
       out.arrived = !fell; // the card drops in
       out.phase = 'result';
     },
