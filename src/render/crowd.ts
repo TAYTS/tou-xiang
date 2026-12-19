@@ -68,11 +68,11 @@ export interface Crowd {
 }
 
 /** Where in its clip (seconds) an obstacle's animation starts: spread evenly, and stable. */
-function startTime(id: number, duration: number): number {
+export function startTime(id: number, duration: number): number {
   return ((id * CLIP_OFFSET_STEP) % 1) * duration;
 }
 
-function clipNamed(model: Model, name: string): AnimationClip {
+export function clipNamed(model: Model, name: string): AnimationClip {
   const found = model.animations.find((c) => c.name === name);
   if (!found) throw new Error(`Model has no clip ${name}`);
   return found;

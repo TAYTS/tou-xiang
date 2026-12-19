@@ -137,3 +137,39 @@ export function createPropModel(name: string, clipName = '', duration = 2) {
     : [];
   return { scene, animations };
 }
+
+/**
+ * A stand-in for the dancer: a group named `dancer` with a `marker` node. Whichever clip plays
+ * sets the marker to (its own time, its number, 0), the number being its place in the list idle,
+ * shout, slide_L, slide_R, recover_L, recover_R (1 to 6), so a test reads which clip it is and
+ * where in it. The durations are those of the model.
+ */
+export function createDancerModel() {
+  const scene = new Group();
+  scene.name = 'dancer';
+  const marker = new Object3D();
+  marker.name = 'marker';
+  scene.add(marker);
+  scene.add(
+    Object.assign(new Mesh(new BoxGeometry(), new MeshBasicMaterial()), { name: 'dancer_mesh' }),
+  );
+  const clips: readonly (readonly [string, number])[] = [
+    ['idle', 2.4],
+    ['shout', 0.6],
+    ['slide_L', 0.267],
+    ['slide_R', 0.267],
+    ['recover_L', 0.5],
+    ['recover_R', 0.5],
+  ];
+  const animations = clips.map(
+    ([name, duration], i) =>
+      new AnimationClip(name, duration, [
+        new VectorKeyframeTrack(
+          'marker.position',
+          [0, duration],
+          [0, i + 1, 0, duration, i + 1, 0],
+        ),
+      ]),
+  );
+  return { scene, animations };
+}

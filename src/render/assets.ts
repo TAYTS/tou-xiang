@@ -18,6 +18,7 @@ export interface Assets {
   readonly hawker: readonly [GLTF, GLTF, GLTF];
   readonly stallBaozi: GLTF;
   readonly stallNoodle: GLTF;
+  readonly dancer: GLTF;
 }
 
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
@@ -30,6 +31,7 @@ const PARENT_CHILD_URLS = ['parent_child', 'parent_child_b', 'parent_child_c'].m
   (n) => `${ASSETS}characters/${n}.glb`,
 );
 const HAWKER_URLS = ['hawker', 'hawker_b', 'hawker_c'].map((n) => `${ASSETS}characters/${n}.glb`);
+const DANCER_URL = `${ASSETS}characters/dancer.glb`;
 const STALL_BAOZI_URL = `${ASSETS}props/stall_baozi.glb`;
 const STALL_NOODLE_URL = `${ASSETS}props/stall_noodle.glb`;
 
@@ -46,6 +48,7 @@ export async function loadAssets(): Promise<Assets> {
     ...HAWKER_URLS,
     STALL_BAOZI_URL,
     STALL_NOODLE_URL,
+    DANCER_URL,
   ];
   const f = await Promise.all(urls.map((url) => loader.loadAsync(url)));
   return {
@@ -58,5 +61,6 @@ export async function loadAssets(): Promise<Assets> {
     hawker: [f[10]!, f[11]!, f[12]!],
     stallBaozi: f[13]!,
     stallNoodle: f[14]!,
+    dancer: f[15]!,
   };
 }
