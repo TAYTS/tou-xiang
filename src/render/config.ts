@@ -58,7 +58,7 @@ export const STREET_LANTERN_GLOW = 1.6;
 /** Table and stool corners on the walkway: x of the table's middle, and the stools' distance and angles (degrees from +X). */
 export const KOPI_X = 2.8;
 export const KOPI_STOOL_RADIUS = 0.5;
-export const KOPI_STOOL_ANGLES = [60, 120] as const;
+export const KOPI_STOOL_ANGLES = [90, 270] as const;
 /** How much each stool is turned about its own axis, degrees. */
 export const KOPI_STOOL_TURNS = [20, -15] as const;
 /** Pieces between one corner and the next: at least this, plus 0 or 1 more (40 m or 60 m). */
