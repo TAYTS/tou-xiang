@@ -53,3 +53,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] conversation | TX-36 Show the title screen at once on a slow network, with loading progress
 
 ## [2026-12-19] conversation | TX-20 Fail the build when a size limit is broken
+
+## [2026-12-19] conversation | TX-21 Move the HTML screens to Svelte 5
