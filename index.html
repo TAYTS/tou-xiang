@@ -33,33 +33,16 @@
   </head>
   <body>
     <canvas id="game"></canvas>
-    <div id="ui">
-      <div class="warning" hidden></div>
-      <div class="hud" hidden>
-        <div class="sticks" role="img"><i></i><i></i><i></i></div>
-        <div class="progress"><b></b></div>
-      </div>
-      <div class="banner" role="status" hidden></div>
-      <div class="screen title">
-        <h1>头香</h1>
-        <p class="sub">TOU XIANG</p>
-        <p class="hint">加载中… · Loading…</p>
-        <div class="loadbar" role="progressbar" aria-label="加载 Loading"><b></b></div>
-      </div>
-      <div class="skip" hidden>点击跳过 · Tap to skip</div>
-      <div class="screen qian" hidden>
-        <div class="tube"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>签</b></div>
-        <p>求签中…</p>
-      </div>
-      <div class="screen result" hidden>
-        <h2></h2>
-        <div class="card">
-          <p class="tier"></p>
-          <p class="blessing"></p>
+    <!-- The title, drawn before any script runs. The game's code replaces it with the same markup. -->
+    <div id="app">
+      <div id="ui">
+        <div class="screen title">
+          <h1>头香</h1>
+          <p class="sub">TOU XIANG</p>
+          <p class="hint">加载中… · Loading…</p>
+          <div class="loadbar" role="progressbar" aria-label="加载 Loading"><b></b></div>
         </div>
-        <button type="button" class="retry">再来一次 · Retry</button>
       </div>
-      <div class="screen paused" hidden>点击继续 · Tap to resume</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
