@@ -95,7 +95,7 @@ describe('App', () => {
     write.phase = 'result';
     write.tier = 2;
     write.blessing = { zh: '万事如意', en: 'May all go as you wish' };
-    write.heading = { zh: '头香!', en: "You're first!" };
+    write.heading = { zh: '头香', en: "You're first!" };
     write.arrived = true;
     flushSync();
     expect(ui.querySelector('.result.arrived')).not.toBeNull();

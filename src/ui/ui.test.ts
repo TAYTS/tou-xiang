@@ -60,7 +60,7 @@ describe('createUi', () => {
       phase: 'result',
       tier: 3,
       blessing: { zh: '心想事成', en: 'May all your wishes come true' },
-      heading: { zh: '头香!', en: "You're first!" },
+      heading: { zh: '头香', en: "You're first!" },
       arrived: true,
     });
   });

@@ -24,9 +24,9 @@ describe('FortuneCard', () => {
     const root = render({
       tier: 3,
       blessing: { zh: '心想事成', en: 'May all your wishes come true' },
-      title: { zh: '头香!', en: "You're first!" },
+      title: { zh: '头香', en: "You're first!" },
     });
-    expect(text(root, 'h2 .zh')).toBe('头香!');
+    expect(text(root, 'h2 .zh')).toBe('头香');
     expect(text(root, 'h2 .en')).toBe("You're first!");
     expect(text(root, '.tier .zh')).toBe('上上签');
     expect(text(root, '.tier .en')).toBe('Supreme fortune');

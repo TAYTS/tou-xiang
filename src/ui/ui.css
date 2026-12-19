@@ -241,11 +241,19 @@
   font-size: clamp(24px, 8vw, 32px);
   color: var(--hair-black);
 }
-.retry {
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: min(100%, 320px);
+  margin-top: 16px;
+}
+.retry,
+.share {
   pointer-events: auto;
   touch-action: none;
-  margin-top: 16px;
-  padding: 14px 32px;
+  min-width: 0;
+  padding: 14px 8px;
   border: 2px solid var(--gold);
   border-radius: 32px;
   background: var(--lantern-red);
@@ -256,7 +264,20 @@
   cursor: pointer;
 }
 
-#ui .retry .en {
+.share {
+  background: transparent;
+  color: var(--gold);
+}
+.note {
+  min-height: 2.6em;
+  font-size: 20px;
+  margin-top: -4px;
+  color: var(--wall-cream);
+}
+
+#ui .retry .en,
+#ui .share .en,
+#ui .note .en {
   font-size: 0.8em;
 }
 
@@ -323,7 +344,7 @@
 .result.arrived .card {
   animation: drop 0.55s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
 }
-.result.arrived .retry {
+.result.arrived .actions {
   animation: appear 0.2s 0.6s backwards;
 }
 
