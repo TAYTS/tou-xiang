@@ -3,7 +3,7 @@
 
 import type { InputAction } from './input';
 import { createLoop } from './loop';
-import { loadAssets } from './render/assets';
+import { loadAssets, loadTempleAssets } from './render/assets';
 import { ENDING_S, FALL_DELAY_S, laneX, SHAKE_S, SKIP_GUARD_S } from './render/config';
 import { createGameScene, type GameScene } from './render/scene';
 import { createSim } from './sim/step';
@@ -155,6 +155,11 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
           phase = 'title';
           ui.setLoadState('ready');
           loop.start();
+          // Only the ending needs the temple, so it loads while the title is up.
+          loadTempleAssets().then(
+            (temple) => gameScene?.attachTemple(temple),
+            (error: unknown) => console.error(error),
+          );
         })
         .catch((error: unknown) => {
           console.error(error);

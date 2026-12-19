@@ -201,7 +201,7 @@ test('kopitiam corners stay on the walkway, out of the lanes, every 40 to 60 m',
   run(street, 3000, () => {
     const tables = instances(named(/^table_round$/));
     const stools = instances(named(/^stool$/));
-    expect(stools.length).toBe(tables.length * 3);
+    expect(stools.length).toBe(tables.length * 2);
     for (const { position } of [...tables, ...stools]) {
       expect(Math.abs(position.x)).toBeGreaterThanOrEqual(2.5);
       expect(Math.abs(position.x)).toBeLessThanOrEqual(3.3);

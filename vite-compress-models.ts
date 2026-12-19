@@ -1,10 +1,22 @@
 import { readdir, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
-import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
+import {
+  EXTMeshoptCompression,
+  EXTTextureWebP,
+  KHRMeshQuantization,
+} from '@gltf-transform/extensions';
 import { quantize, reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import sharp from 'sharp';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
+
+/** Textures above this many bytes become WebP; the small palette textures stay exact PNGs. */
+const WEBP_ABOVE_BYTES = 50_000;
+const WEBP_QUALITY = 90;
+
+/** Loaded after the title screen, so the page does not preload them. */
+const LOADED_LATER = new Set(['env/temple_gate.glb', 'env/censer.glb']);
 
 async function* glbFiles(dir: string): AsyncGenerator<string> {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -15,8 +27,9 @@ async function* glbFiles(dir: string): AsyncGenerator<string> {
 }
 
 /**
- * Preloads every .glb from the page, and after the bundle is written replaces every .glb that Vite copied from public/
- * into the output folder with a meshopt-compressed one. The sources stay as they are.
+ * Preloads the .glb files the first screen needs. After the bundle is written, replaces every
+ * .glb that Vite copied from public/ into the output folder with a meshopt-compressed one
+ * (large textures as WebP). The sources stay as they are.
  */
 export function compressModels(): Plugin {
   let outDir = '';
@@ -35,7 +48,9 @@ export function compressModels(): Plugin {
     async transformIndexHtml(): Promise<HtmlTagDescriptor[]> {
       const tags: HtmlTagDescriptor[] = [];
       for await (const path of glbFiles(publicDir)) {
-        const href = base + relative(publicDir, path).split('\\').join('/');
+        const file = relative(publicDir, path).split('\\').join('/');
+        if (LOADED_LATER.has(file.replace(/^assets\//, ''))) continue;
+        const href = base + file;
         tags.push({
           tag: 'link',
           attrs: { rel: 'preload', as: 'fetch', crossorigin: '', href },
@@ -50,7 +65,7 @@ export function compressModels(): Plugin {
       await MeshoptEncoder.ready;
       await MeshoptDecoder.ready;
       const io = new NodeIO()
-        .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
+        .registerExtensions([EXTMeshoptCompression, EXTTextureWebP, KHRMeshQuantization])
         .registerDependencies({
           'meshopt.encoder': MeshoptEncoder,
           'meshopt.decoder': MeshoptDecoder,
@@ -69,6 +84,15 @@ export function compressModels(): Plugin {
           .createExtension(EXTMeshoptCompression)
           .setRequired(true)
           .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+        let webp = false;
+        for (const texture of doc.getRoot().listTextures()) {
+          const image = texture.getImage();
+          if (!image || image.length <= WEBP_ABOVE_BYTES) continue;
+          const converted = await sharp(image).webp({ quality: WEBP_QUALITY }).toBuffer();
+          texture.setImage(new Uint8Array(converted)).setMimeType('image/webp');
+          webp = true;
+        }
+        if (webp) doc.createExtension(EXTTextureWebP).setRequired(true);
         await writeFile(path, await io.writeBinary(doc));
       }
     },

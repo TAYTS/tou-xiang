@@ -71,21 +71,26 @@ export interface Temple {
   readonly sticks: readonly Object3D[];
   /** `t` is seconds since arrival, negative before it. */
   updateSmoke(t: number): void;
+  /** Adds the gate and the censer, if `createTemple` was given none. Call once. */
+  attach(models: TempleModels): void;
 }
 
 /** `sticksModel` holds the nodes stick_1 to stick_3. */
-export function createTemple(sticksModel: Object3D, models: TempleModels): Temple {
+export function createTemple(sticksModel: Object3D, models?: TempleModels): Temple {
   const group = new Group();
 
-  const gate = meshNamed(models.gate, 'temple_gate');
-  const lanterns = meshNamed(models.gate, 'lanterns');
-  // The lanterns are a mesh of their own, so they can glow in their own colours.
-  lanterns.material = glowing(lanterns.material as Material, STREET_LANTERN_GLOW);
-  gate.castShadow = gate.receiveShadow = true;
-  const censer = meshNamed(models.censer, 'censer');
-  censer.castShadow = censer.receiveShadow = true;
-  models.censer.scene.position.set(0, 0, CENSER_Z);
-  group.add(models.gate.scene, models.censer.scene);
+  function attach(m: TempleModels): void {
+    const gate = meshNamed(m.gate, 'temple_gate');
+    const lanterns = meshNamed(m.gate, 'lanterns');
+    // The lanterns are a mesh of their own, so they can glow in their own colours.
+    lanterns.material = glowing(lanterns.material as Material, STREET_LANTERN_GLOW);
+    gate.castShadow = gate.receiveShadow = true;
+    const censer = meshNamed(m.censer, 'censer');
+    censer.castShadow = censer.receiveShadow = true;
+    m.censer.scene.position.set(0, 0, CENSER_Z);
+    group.add(m.gate.scene, m.censer.scene);
+  }
+  if (models) attach(models);
 
   const sticks = createSticks(sticksModel);
   for (const stick of sticks) {
@@ -112,6 +117,7 @@ export function createTemple(sticksModel: Object3D, models: TempleModels): Templ
   return {
     group,
     sticks,
+    attach,
     updateSmoke(t) {
       let standing = 0;
       for (const stick of sticks) if (stick.visible) standing++;
