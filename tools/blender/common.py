@@ -328,6 +328,49 @@ def read_accessor(gltf, blob, index):
     return [struct.unpack_from(f"<{width}f", blob, start + i * stride) for i in range(accessor["count"])]
 
 
+def _triangles(gltf, blob):
+    """Every triangle of every mesh as three (x, y, z) points, in glTF axes."""
+    result = []
+    for mesh in gltf["meshes"]:
+        for primitive in mesh["primitives"]:
+            points = read_accessor(gltf, blob, primitive["attributes"]["POSITION"])
+            accessor = gltf["accessors"][primitive["indices"]]
+            view = gltf["bufferViews"][accessor["bufferView"]]
+            kind, size = {5123: ("H", 2), 5125: ("I", 4)}[accessor["componentType"]]
+            start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+            ids = struct.unpack_from(f"<{accessor['count']}{kind}", blob, start)
+            result += [(points[ids[i]], points[ids[i + 1]], points[ids[i + 2]]) for i in range(0, len(ids), 3)]
+    return result
+
+
+def _normal_y(t):
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = t
+    return (bz - az) * (cx - ax) - (bx - ax) * (cz - az)
+
+
+def _triangle_in_box(tri, lo, hi):
+    """Does the triangle touch the axis-aligned box? (separating axis test)"""
+    c = [(lo[i] + hi[i]) / 2 for i in range(3)]
+    e = [(hi[i] - lo[i]) / 2 for i in range(3)]
+    v = [[tri[k][i] - c[i] for i in range(3)] for k in range(3)]
+    for i in range(3):
+        if min(p[i] for p in v) > e[i] or max(p[i] for p in v) < -e[i]:
+            return False
+    edges = [[v[(k + 1) % 3][i] - v[k][i] for i in range(3)] for k in range(3)]
+    for f in edges:
+        for axis in ((0, -f[2], f[1]), (f[2], 0, -f[0]), (-f[1], f[0], 0)):
+            p = [sum(axis[i] * q[i] for i in range(3)) for q in v]
+            r = sum(e[i] * abs(axis[i]) for i in range(3))
+            if min(p) > r or max(p) < -r:
+                return False
+    n = (
+        edges[0][1] * edges[1][2] - edges[0][2] * edges[1][1],
+        edges[0][2] * edges[1][0] - edges[0][0] * edges[1][2],
+        edges[0][0] * edges[1][1] - edges[0][1] * edges[1][0],
+    )
+    return abs(sum(n[i] * v[0][i] for i in range(3))) <= sum(e[i] * abs(n[i]) for i in range(3))
+
+
 def check_glb(
     path,
     max_tris,
@@ -349,6 +392,8 @@ def check_glb(
     one_mesh=False,
     notes=(),
     max_texture=None,
+    keep_clear=(),
+    flat_top=None,
 ):
     """Compare the exported file with the asset contract, write stats.md, and stop on a mismatch.
 
@@ -358,6 +403,9 @@ def check_glb(
 
     Static models (no rig, no clips) also pass `inside` ({"x": (low, high), ...}, in glTF axes, the whole model stays within),
     `exactly` (the model spans exactly that, e.g. a street piece), `one_mesh` and `instanced` (one mesh, one material, no rig);
+    `keep_clear` ({"x": (a, b), "y": (a, b), "z": (a, b)} boxes in glTF axes): no triangle may touch the box (a gate's opening).
+    `flat_top` (dict y=, width=): the flat upward surface at that exact height (a censer's sand) must be at least `width` across,
+    centred on the origin, with nothing higher inside it.
     `notes` are lines for stats.md (facing, origin). `max_texture` (px) is for a file with its own texture (the lantern):
     exactly one embedded PNG, no larger than that.
     """
@@ -435,6 +483,35 @@ def check_glb(
             width, height = struct.unpack_from(">II", png, 16)
             if png[:8] != b"\x89PNG\r\n\x1a\n" or width > max_texture or height > max_texture:
                 problems.append(f"texture is {width} x {height} px, at most {max_texture} x {max_texture} as a PNG")
+    if keep_clear or flat_top:
+        triangles = _triangles(gltf, blob)
+        for box in keep_clear:
+            lo = [box[a][0] for a in "xyz"]
+            hi = [box[a][1] for a in "xyz"]
+            hits = [t for t in triangles if _triangle_in_box(t, lo, hi)]
+            if hits:
+                problems.append(f"{len(hits)} triangles reach into the space that must stay clear {box}, e.g. {hits[0]}")
+            else:
+                notes = (*notes, f"Clear space {box}: no triangle reaches into it (checked on the exported file)")
+        if flat_top:
+            y0 = flat_top["y"]
+            flat = [t for t in triangles if all(abs(p[1] - y0) < 1e-6 for p in t) and _normal_y(t) > 0]
+            if not flat:
+                problems.append(f"no upward flat surface at y = {y0}")
+            else:
+                xs_ = [p[0] for t in flat for p in t]
+                zs_ = [p[2] for t in flat for p in t]
+                across = min(max(xs_) - min(xs_), max(zs_) - min(zs_))
+                middle = ((max(xs_) + min(xs_)) / 2, (max(zs_) + min(zs_)) / 2)
+                if across < flat_top["width"] - 1e-6:
+                    problems.append(f"the flat surface at y = {y0} is {across:.3f} m across, at least {flat_top['width']}")
+                if abs(middle[0]) > 1e-3 or abs(middle[1]) > 1e-3:
+                    problems.append(f"the flat surface is centred at {middle}, expected the origin")
+                radius = flat_top["width"] / 2
+                over = [p for t in triangles for p in t if p[1] > y0 + 1e-5 and math.hypot(p[0], p[2]) < radius - 1e-4]
+                if over:
+                    problems.append(f"{len(over)} points rise above y = {y0} inside the {flat_top['width']} m circle, e.g. {over[0]}")
+                notes = (*notes, f"Flat top at y = {y0:.3f} m (largest flat upward face, exactly {y0}): {across:.2f} m across, nothing higher inside a {flat_top['width']} m circle")
     for node in nodes:
         if "mesh" in node and any(k in node for k in ("translation", "rotation", "scale")):
             problems.append(f"{node['name']} has a transform that is not applied")

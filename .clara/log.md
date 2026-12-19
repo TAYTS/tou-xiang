@@ -25,3 +25,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-18] conversation | TX-10 Build the lion dance pair
 
 ## [2026-12-18] conversation | TX-11 Build the street kit
+
+## [2026-12-18] conversation | TX-12 Build the temple gate and censer
