@@ -1,0 +1,193 @@
+/* The share pages: the game's own styles (ui.css, inlined first) on a page that scrolls. The
+   envelope is the phone picture (shareImage.ts, PORTRAIT) in HTML. It is drawn on a 1080 x 1350
+   grid; --u is one grid unit, so every size below is that picture's number. */
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--night-navy);
+}
+#ui.share-page {
+  position: static;
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px 16px;
+  overflow: visible;
+  pointer-events: auto;
+}
+
+.envelope {
+  container-type: inline-size;
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 1080 / 1350;
+}
+.env-inner {
+  --u: calc(100cqw / 1080);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(var(--lantern-red) 70%, var(--deep-red));
+}
+/* Short and wide windows: the envelope keeps its shape and shrinks, so it and the button fit. */
+@media (min-aspect-ratio: 1/1) {
+  .envelope {
+    width: min(100%, 420px, calc((100dvh - 140px) * 1080 / 1350));
+  }
+}
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.art.flap {
+  fill: var(--deep-red);
+  filter: drop-shadow(0 calc(12 * var(--u)) calc(15 * var(--u)) var(--hair-black));
+}
+.art.lines {
+  fill: none;
+  stroke: var(--gold);
+}
+.art .edge {
+  stroke-width: 6;
+}
+.art .rings {
+  stroke-width: 4;
+}
+
+/* The gold seal on the flap's point, with 福 on it. */
+.seal {
+  position: absolute;
+  left: 50%;
+  top: calc(400 / 1350 * 100%);
+  box-sizing: border-box;
+  width: calc(116 * var(--u));
+  height: calc(116 * var(--u));
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 calc(6 * var(--u)) calc(16 * var(--u)) var(--hair-black);
+  display: grid;
+  place-items: center;
+}
+.seal::before {
+  content: '';
+  position: absolute;
+  inset: calc(9 * var(--u));
+  border: calc(3 * var(--u)) solid var(--deep-red);
+  border-radius: 50%;
+}
+.seal span {
+  position: relative;
+  font-size: calc(67 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  color: var(--lantern-red);
+}
+
+/* The texts sit over the art, by the picture's coordinates. */
+#ui .envelope .en {
+  font-size: 0.7em;
+  font-weight: 400;
+  line-height: 1.25;
+  opacity: 0.85;
+}
+#ui .envelope .zh {
+  line-height: 1.1;
+}
+.share-card {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: none;
+}
+#ui .share-card h2 {
+  position: absolute;
+  top: calc(45 * var(--u));
+  left: 0;
+  right: 0;
+  font-size: calc(130 * var(--u));
+  font-weight: 800;
+  color: var(--gold);
+  text-shadow: calc(5 * var(--u)) calc(5 * var(--u)) 0 var(--hair-black);
+}
+#ui .share-card h2 .en {
+  font-size: 0.4em;
+  font-weight: 600;
+  text-shadow: calc(5 * var(--u)) calc(5 * var(--u)) 0 var(--hair-black);
+}
+/* The card sits halfway between the seal and the name. */
+#ui .share-card .card {
+  position: absolute;
+  left: 50%;
+  top: calc(804 / 1350 * 100%);
+  translate: -50% -50%;
+  box-sizing: border-box;
+  width: calc(940 * var(--u));
+  padding: calc(30 * var(--u)) calc(40 * var(--u)) calc(45 * var(--u));
+  border: calc(8 * var(--u)) solid var(--deep-red);
+  border-radius: calc(24 * var(--u));
+  outline: calc(5 * var(--u)) solid var(--gold);
+  outline-offset: calc(3.5 * var(--u));
+  background: var(--wall-cream);
+  color: var(--deep-red);
+}
+#ui .share-card .tier {
+  font-size: calc(132 * var(--u));
+  font-weight: 800;
+}
+#ui .share-card .tier .en {
+  font-weight: 600;
+}
+#ui .share-card .blessing {
+  margin-top: calc(36 * var(--u));
+  font-size: calc(91 * var(--u));
+  font-weight: 700;
+  color: var(--hair-black);
+}
+#ui .name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(1140 / 1350 * 100%);
+  font-size: calc(96 * var(--u));
+  font-weight: 800;
+  color: var(--gold);
+}
+#ui .name .en {
+  margin-top: calc(6 * var(--u));
+  font-size: calc(34 * var(--u));
+  font-weight: 600;
+  letter-spacing: 0.5em;
+  margin-right: -0.5em;
+  color: var(--wall-cream);
+  opacity: 1;
+}
+
+.play {
+  box-sizing: border-box;
+  width: min(100%, 320px);
+  padding: 14px 8px;
+  border: 2px solid var(--gold);
+  border-radius: 32px;
+  background: var(--lantern-red);
+  color: var(--steam-white);
+  font-size: 22px;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+#ui .play .en {
+  font-size: 0.8em;
+}
+.play:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}

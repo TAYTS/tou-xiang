@@ -11,3 +11,4 @@ playwright-report/
 *.log
 __pycache__/
 *.blend1
+.cache/

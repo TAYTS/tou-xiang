@@ -16,9 +16,14 @@ export const LIMITS = {
   audio: 2 * MB,
   /** Everything loaded before the title is ready: the page, CSS, code and the first models. */
   'first street': 2.5 * MB,
+  /** The fortune pages and their preview pictures, which only a shared link loads. */
+  'share pages': 3 * MB,
 } as const;
 
 export type Group = keyof typeof LIMITS;
+
+/** The pages and pictures written by the share-page step: /f/... and the 404 page. */
+const isSharePage = (path: string): boolean => path.startsWith('f/') || path === '404.html';
 
 const AUDIO = new Set(['.mp3', '.ogg', '.opus', '.wav', '.m4a', '.aac', '.flac', '.weba']);
 
@@ -34,9 +39,19 @@ export function measureGroups(
   files: readonly FileWeight[],
   later: ReadonlySet<string>,
 ): Record<Group, number> {
-  const sizes: Record<Group, number> = { code: 0, models: 0, audio: 0, 'first street': 0 };
+  const sizes: Record<Group, number> = {
+    code: 0,
+    models: 0,
+    audio: 0,
+    'first street': 0,
+    'share pages': 0,
+  };
   for (const { path, wire } of files) {
     const ext = extname(path);
+    if (isSharePage(path)) {
+      sizes['share pages'] += wire;
+      continue;
+    }
     if (ext === '.js') sizes.code += wire;
     else if (ext === '.glb') sizes.models += wire;
     else if (AUDIO.has(ext)) sizes.audio += wire;
