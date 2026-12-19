@@ -146,3 +146,19 @@ test('the pool is big enough for what a real run has in view', () => {
   }
   expect(most).toBeLessThanOrEqual(LION_POOL - 2);
 });
+
+test('until the model attaches nothing is drawn, and attaching builds the pool once', () => {
+  const lions = createLions();
+  const view = [lion(1, LEFT)];
+  expect(() => {
+    lions.handle([stepEvent(1, 'left')]);
+    lions.update(view, 0, 0, 1 / 60);
+  }).not.toThrow();
+  expect(lions.group.children).toHaveLength(0);
+  lions.attach(createLionModel());
+  expect(lions.group.children).toHaveLength(LION_POOL);
+  lions.update(view, 0, 0, 1 / 60);
+  expect(lions.group.children.filter((c) => c.visible)).toHaveLength(1);
+  lions.attach(createLionModel());
+  expect(lions.group.children).toHaveLength(LION_POOL);
+});

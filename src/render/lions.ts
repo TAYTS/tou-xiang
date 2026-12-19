@@ -26,6 +26,8 @@ export interface Lions {
   readonly group: Group;
   /** Starts the step clip of each lion_step event. */
   handle(events: readonly SimEvent[]): void;
+  /** Builds the pool from the model once it has loaded; until then no lion is drawn. Call once. */
+  attach(model: Model): void;
   /** Shows, places and poses the lions of `obstacles`; hides the rest. `time` is the sim's. */
   update(obstacles: readonly ObstacleView[], distance: number, time: number, dt: number): void;
   reset(): void;
@@ -37,33 +39,39 @@ function clipFor(step: 'left' | 'right' | 'shake'): ClipName {
   return step === 'left' ? 'step_R' : 'step_L';
 }
 
-export function createLions(model: Model): Lions {
+/** `model` may arrive later, through `attach`. */
+export function createLions(model?: Model): Lions {
   const group = new Group();
   const slots: Slot[] = [];
-  for (let i = 0; i < LION_POOL; i++) {
-    const root = new Group();
-    root.rotation.y = STREET_FACING_YAW;
-    root.visible = false;
-    const body = clone(model.scene);
-    body.traverse((node) => {
-      const mesh = node as Mesh;
-      if (!mesh.isMesh) return;
-      mesh.castShadow = true;
-      // The bounds of a skinned mesh are those of its bind pose.
-      if ((mesh as { isSkinnedMesh?: boolean }).isSkinnedMesh) mesh.frustumCulled = false;
-    });
-    root.add(body);
-    const mixer = new AnimationMixer(body);
-    const actions = {} as Record<ClipName, AnimationAction>;
-    for (const name of CLIPS) {
-      const action = mixer.clipAction(clipNamed(model, name));
-      action.enabled = name === 'idle';
-      action.play();
-      actions[name] = action;
+
+  function attach(model: Model): void {
+    if (slots.length > 0) return;
+    for (let i = 0; i < LION_POOL; i++) {
+      const root = new Group();
+      root.rotation.y = STREET_FACING_YAW;
+      root.visible = false;
+      const body = clone(model.scene);
+      body.traverse((node) => {
+        const mesh = node as Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = true;
+        // The bounds of a skinned mesh are those of its bind pose.
+        if ((mesh as { isSkinnedMesh?: boolean }).isSkinnedMesh) mesh.frustumCulled = false;
+      });
+      root.add(body);
+      const mixer = new AnimationMixer(body);
+      const actions = {} as Record<ClipName, AnimationAction>;
+      for (const name of CLIPS) {
+        const action = mixer.clipAction(clipNamed(model, name));
+        action.enabled = name === 'idle';
+        action.play();
+        actions[name] = action;
+      }
+      slots.push({ root, mixer, actions, current: 'idle' });
+      group.add(root);
     }
-    slots.push({ root, mixer, actions, current: 'idle' });
-    group.add(root);
   }
+  if (model) attach(model);
   const ids = new Int32Array(LION_POOL).fill(-1);
   const seen = new Uint32Array(LION_POOL);
   /** Drawn middle of each pair; it eases to the middle of the covered lanes. */
@@ -88,6 +96,7 @@ export function createLions(model: Model): Lions {
 
   return {
     group,
+    attach,
     handle(events) {
       for (let e = 0; e < events.length; e++) {
         const event = events[e]!;
@@ -99,6 +108,7 @@ export function createLions(model: Model): Lions {
       }
     },
     update(obstacles, distance, time, dt) {
+      if (slots.length === 0) return; // the model has not arrived
       frame++;
       const limit = distance + CROWD_DRAW_AHEAD_M;
       for (let i = 0; i < obstacles.length; i++) {

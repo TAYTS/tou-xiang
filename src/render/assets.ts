@@ -1,9 +1,10 @@
-// Loads the models: those the first screen needs before the game scene is made, the temple's
-// after the title is up.
+// Loads the models: those the first screen needs before the game scene is made, the rest
+// (the dancer and lion pair, then the temple) after the title is up.
 
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import type { LoadProgress } from '../ui/loadProgress';
 
 export interface Assets {
   /** The rigged player and his clips. */
@@ -20,9 +21,6 @@ export interface Assets {
   readonly hawker: readonly [GLTF, GLTF, GLTF];
   readonly stallBaozi: GLTF;
   readonly stallNoodle: GLTF;
-  readonly dancer: GLTF;
-  /** The lion pair: two lions side by side. */
-  readonly lion: GLTF;
   /** The 20 m road with its walkways. */
   readonly streetChunk: GLTF;
   /** The four shophouse fronts, a to d. */
@@ -32,6 +30,13 @@ export interface Assets {
   readonly stool: GLTF;
   readonly tableRound: GLTF;
   readonly firecracker: GLTF;
+}
+
+/** The dancer and the lion pair: they come far into the run, so they load after the title. */
+export interface LateAssets {
+  readonly dancer: GLTF;
+  /** Two lions side by side. */
+  readonly lion: GLTF;
 }
 
 /** The models only the ending uses. */
@@ -71,8 +76,15 @@ function createLoader(): GLTFLoader {
   return loader;
 }
 
-/** Rejects if any file is missing or broken. */
-export async function loadAssets(): Promise<Assets> {
+/**
+ * `files` holds models that are already downloading, by address (the page's first script does
+ * that, so the title's bar can count their bytes); any other model is fetched here and reports
+ * its bytes to `progress`. Rejects if any file is missing or broken.
+ */
+export async function loadAssets(
+  progress: LoadProgress,
+  files: ReadonlyMap<string, Promise<ArrayBuffer>>,
+): Promise<Assets> {
   const loader = createLoader();
   const urls = [
     PLAYER_URL,
@@ -84,8 +96,6 @@ export async function loadAssets(): Promise<Assets> {
     ...HAWKER_URLS,
     STALL_BAOZI_URL,
     STALL_NOODLE_URL,
-    DANCER_URL,
-    LION_URL,
     STREET_CHUNK_URL,
     ...SHOPHOUSE_URLS,
     LANTERN_RED_URL,
@@ -94,7 +104,18 @@ export async function loadAssets(): Promise<Assets> {
     TABLE_ROUND_URL,
     FIRECRACKER_URL,
   ];
-  const f = await Promise.all(urls.map((url) => loader.loadAsync(url)));
+  const f = await Promise.all(
+    urls.map(async (url) => {
+      const bytes = files.get(url);
+      if (bytes) return loader.parseAsync(await bytes, url.slice(0, url.lastIndexOf('/') + 1));
+      progress.expect(url);
+      const gltf = await loader.loadAsync(url, (event) =>
+        progress.update(url, event.loaded, event.total),
+      );
+      progress.finish(url);
+      return gltf;
+    }),
+  );
   return {
     player: f[0]!,
     sticks: f[1]!,
@@ -105,16 +126,24 @@ export async function loadAssets(): Promise<Assets> {
     hawker: [f[10]!, f[11]!, f[12]!],
     stallBaozi: f[13]!,
     stallNoodle: f[14]!,
-    dancer: f[15]!,
-    lion: f[16]!,
-    streetChunk: f[17]!,
-    shophouse: [f[18]!, f[19]!, f[20]!, f[21]!],
-    lanternRed: f[22]!,
-    lanternYuanbao: f[23]!,
-    stool: f[24]!,
-    tableRound: f[25]!,
-    firecracker: f[26]!,
+    streetChunk: f[15]!,
+    shophouse: [f[16]!, f[17]!, f[18]!, f[19]!],
+    lanternRed: f[20]!,
+    lanternYuanbao: f[21]!,
+    stool: f[22]!,
+    tableRound: f[23]!,
+    firecracker: f[24]!,
   };
+}
+
+/** Rejects if either file is missing or broken. */
+export async function loadLateAssets(): Promise<LateAssets> {
+  const loader = createLoader();
+  const [dancer, lion] = await Promise.all([
+    loader.loadAsync(DANCER_URL),
+    loader.loadAsync(LION_URL),
+  ]);
+  return { dancer, lion };
 }
 
 /** Rejects if either file is missing or broken. */

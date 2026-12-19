@@ -142,3 +142,17 @@ test('a dancer keeps its slot, and a hidden one is not stepped', () => {
   expect(shownRoots()).toEqual([b]);
   expect(a!.visible).toBe(false);
 });
+
+test('until the model attaches nothing is drawn, and attaching builds the pool once', () => {
+  const dancers = createDancers();
+  const view = [dancer(1, 'idle', 0, 0, 1)];
+  expect(() => dancers.update(view, 0)).not.toThrow();
+  expect(dancers.group.children).toHaveLength(0);
+  const model = createDancerModel();
+  dancers.attach(model);
+  expect(dancers.group.children).toHaveLength(DANCER_POOL);
+  dancers.update(view, 0);
+  expect(dancers.group.children.filter((c) => c.visible)).toHaveLength(1);
+  dancers.attach(createDancerModel());
+  expect(dancers.group.children).toHaveLength(DANCER_POOL);
+});

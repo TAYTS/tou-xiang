@@ -1,11 +1,10 @@
 // HTML screens over the canvas: title, HUD, proverb banner, last-stick warning,
 // ending hint, 签筒, result card and pause. Reads sim state and events; never changes them.
-// The markup is in index.html, inside #ui.
+// The markup is in index.html, inside #ui, and its styles in ui.css, which index.html links.
 
 import { blessingText, FORTUNES } from './fortunes';
 import { proverbText } from './proverbs';
 import type { FrameState, PlayerView, SimEvent } from '../sim/types';
-import './ui.css';
 
 interface Ui {
   /** A run begins: HUD only. */
@@ -44,6 +43,7 @@ export function createUi(root: HTMLElement, onRetry: () => void): Ui {
   const paused = find('.paused');
   const skip = find('.skip');
   const hint = find('.title .hint');
+  const loadBar = find('.title .loadbar');
   const qian = find('.qian');
   find('.retry').addEventListener('click', onRetry);
   banner.addEventListener('animationend', () => (banner.hidden = true));
@@ -133,6 +133,7 @@ export function createUi(root: HTMLElement, onRetry: () => void): Ui {
       root.classList.toggle('is-paused', value);
     },
     setLoadState(state) {
+      loadBar.hidden = state !== 'loading';
       hint.textContent = {
         loading: '加载中… · Loading…',
         ready: '点击开始 · Tap to start',

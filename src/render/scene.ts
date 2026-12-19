@@ -18,7 +18,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { FrameState, SimEvent } from '../sim/types';
 import { createActors } from './actors';
-import type { Assets, TempleAssets } from './assets';
+import type { Assets, LateAssets, TempleAssets } from './assets';
 import { createChaseCamera } from './camera';
 import {
   BLOOM_RADIUS,
@@ -49,6 +49,8 @@ export interface GameScene {
   render(state: FrameState, playerX: number, z: number, dt: number, endingT: number): void;
   /** Call when a new run starts. */
   reset(): void;
+  /** Adds the dancers and the lions once their models have loaded; until then they are not drawn. */
+  attachLate(assets: LateAssets): void;
   /** Adds the temple once its models have loaded; until then the route ends in nothing. */
   attachTemple(assets: TempleAssets): void;
 }
@@ -134,6 +136,9 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
       fx.handle(events, state.obstacles);
       actors.handle(events);
       player.handle(events);
+    },
+    attachLate(late) {
+      actors.attach(late);
     },
     attachTemple(templeAssets) {
       temple.attach({ gate: templeAssets.gate, censer: templeAssets.censer });

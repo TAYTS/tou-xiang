@@ -1,17 +1,54 @@
-// Boot: finds the page elements, connects the browser's events and starts the game.
+// The small first script: it downloads the game's code and the first street's models, filling the
+// title's bar as they arrive, then starts the game. Imports no three.js, so the title and bar show before that code has loaded.
 
-import { createGame } from './game';
-import { attachInput } from './input';
+import { createLoadProgress, readWithProgress } from './ui/loadProgress';
 
-const game = createGame(
-  document.querySelector<HTMLCanvasElement>('#game')!,
-  document.querySelector<HTMLElement>('#ui')!,
-);
+/** Written into index.html by the build: the game chunk's address and the sizes of the files. */
+interface Sizes {
+  readonly chunk?: string;
+  /** What the chunk costs on the wire (compressed), against its decoded size in `sizes`. */
+  readonly chunkWire?: number;
+  readonly sizes?: Readonly<Record<string, number>>;
+}
 
-window.addEventListener('resize', game.resize);
-attachInput(game.onAction);
+function readSizes(): Sizes {
+  const text = document.getElementById('boot-sizes')?.textContent;
+  return text ? (JSON.parse(text) as Sizes) : {};
+}
 
-// For browser checks in development; not part of the build.
-if (import.meta.env.DEV) Object.assign(window, { debugState: () => game.state });
+async function main(): Promise<void> {
+  const bar = document.querySelector<HTMLElement>('.title .loadbar b');
+  const progress = createLoadProgress((fraction) => {
+    if (bar) bar.style.transform = `scaleX(${fraction})`;
+  });
+  const { chunk, chunkWire, sizes = {} } = readSizes();
+  for (const [url, bytes] of Object.entries(sizes)) {
+    progress.expect(url, bytes, url === chunk ? chunkWire : 0);
+  }
 
-game.start();
+  // The page preloads the models and the chunk; these reads take the preloaded responses and
+  // count their bytes as they come, which the loader's own fetch of a preload does not show.
+  const download = async (url: string): Promise<ArrayBuffer> => {
+    const bytes = await readWithProgress(await fetch(url), (loaded) =>
+      progress.update(url, loaded),
+    );
+    progress.finish(url);
+    return bytes;
+  };
+  const files = new Map<string, Promise<ArrayBuffer>>();
+  for (const url of Object.keys(sizes)) if (url !== chunk) files.set(url, download(url));
+  if (chunk) {
+    await download(chunk); // the import after it finds the file in the browser's cache
+  }
+  const { boot } = await import('./boot');
+  boot(progress, files);
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  // The game's own screens are not there; offer a reload on the title.
+  const hint = document.querySelector('.title .hint');
+  if (hint) hint.textContent = '加载失败，点击重试 · Tap to retry';
+  document.querySelector('.title .loadbar')?.setAttribute('hidden', '');
+  window.addEventListener('pointerup', () => location.reload());
+});
