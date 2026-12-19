@@ -23,6 +23,10 @@ export const LABELS = {
   share: { zh: '分享', en: 'Share' },
   saved: { zh: '已下载', en: 'Saved' },
   savedLink: { zh: '已下载，链接已复制', en: 'Saved, link copied' },
+  // The shared fortune pages and the missing-page screen.
+  play: { zh: '去抢头香', en: 'Play now' },
+  notFound: { zh: '找不到这一页', en: 'Page not found' },
+  tagline: { zh: '抢头香', en: 'a Chinese New Year runner' },
 } as const satisfies Record<string, Text>;
 
 /** What a shared fortune says: 我抽到了上签 · I drew Great fortune. One line, both languages. */

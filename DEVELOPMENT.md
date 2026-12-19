@@ -45,6 +45,44 @@ npm run format:check                         # check formatting only
 
 In the dev server, the console logs each run's seed and every sim event, and `debugState()` returns the current `FrameState`.
 
+## Paths
+
+| Path                        | What                                                                                                 | Where it comes from            |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `/`                         | The game                                                                                             | `index.html`, `src/main.ts`    |
+| `/?end`, `/?end=0..3`       | Dev server only: tap start to jump to the ending with that many incense sticks left (`?end` means 3) | `src/devEnding.ts`             |
+| `/f/<tier>-<n>`             | A shared fortune's page: the red envelope and a link back to the game. Hidden from search engines    | built by `vite-share-pages.ts` |
+| `/f/<tier>-<n>/preview.png` | Fortune's link preview picture for chat apps (600 x 315)                                             | built by `vite-share-pages.ts` |
+| `/404.html`                 | Not-found page, served for any unknown path                                                          | built by `vite-share-pages.ts` |
+
+The ten fortune paths (`src/ui/shareLink.ts`):
+
+| Path     | Fortune                                       |
+| -------- | --------------------------------------------- |
+| `/f/3-1` | 上上签 心想事成 May all your wishes come true |
+| `/f/3-2` | 上上签 大吉大利 Great luck and great gain     |
+| `/f/3-3` | 上上签 鸿运当头 Good fortune is yours         |
+| `/f/2-1` | 上签 万事如意 May all go as you wish          |
+| `/f/2-2` | 上签 年年有余 Plenty, year after year         |
+| `/f/2-3` | 上签 步步高升 Rise higher with every step     |
+| `/f/1-1` | 中签 平安是福 Peace is a blessing             |
+| `/f/1-2` | 中签 岁岁平安 Safe and well, year after year  |
+| `/f/1-3` | 中签 知足常乐 Content and always happy        |
+| `/f/0-1` | 再接再厉 Try again, keep going! (a fall)      |
+
+`n` is the blessing's place in its tier's list in `src/ui/fortunes.ts`, so reordering that list changes the links.
+
+The `/f/` pages, previews and `404.html` exist only in the build, not in `npm run dev`. To see them:
+
+```sh
+npm run build
+npx vite preview          # then open http://localhost:4173/f/3-2/
+```
+
+The fonts that paint the previews are in `src/share-build/fonts/`; when the font test says a character is missing, `make fonts` rebuilds them.
+
+Both `/f/3-2` and `/f/3-2/` work: each page is written as `f/3-2.html` and as `f/3-2/index.html`, so `vite preview` serves either form, and on Vercel `cleanUrls` in `vercel.json` serves `f/3-2.html` at `/f/3-2`. The pages use absolute paths only, so they read the same from both. Links and `og:` tags use the site address from `SITE_URL` (default `https://touxiang.tayts.me`), e.g. `SITE_URL=https://example.com npm run build`.
+
 ## Code layout
 
 ```

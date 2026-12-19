@@ -17,6 +17,9 @@ test('files are sorted into groups, and the first street leaves out what loads l
       { path: 'assets/characters/player.glb', wire: 10_000 },
       { path: 'assets/characters/dancer.glb', wire: 100_000 },
       { path: 'sounds/drum.mp3', wire: 1_000_000 },
+      { path: 'f/3-2/index.html', wire: 10_000_000 },
+      { path: 'f/3-2/preview.png', wire: 100_000_000 },
+      { path: '404.html', wire: 1_000_000_000 },
     ],
     later,
   );
@@ -25,11 +28,12 @@ test('files are sorted into groups, and the first street leaves out what loads l
     models: 110_000,
     audio: 1_000_000,
     'first street': 1 + 110 + 1000 + 10_000,
+    'share pages': 1_110_000_000,
   });
 });
 
 test('a group at its limit passes and one byte over fails, naming group, size and limit', () => {
-  const ok = { code: 0, models: 0, audio: 0, 'first street': 0 };
+  const ok = { code: 0, models: 0, audio: 0, 'first street': 0, 'share pages': 0 };
   expect(checkBudget({ ...ok, models: LIMITS.models }).failures).toEqual([]);
   const { failures, table } = checkBudget({ ...ok, models: LIMITS.models + 1 });
   expect(failures).toEqual(['Size limit broken: models is 3.50 MB gzipped, limit 3.50 MB.']);
