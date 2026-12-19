@@ -61,3 +61,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] conversation | TX-22 Add a share button to the fortune card
 
 ## [2026-12-19] conversation | TX-40 Add a dev-only URL flag that jumps straight to the ending
+
+## [2026-12-19] conversation | TX-23 Pre-render the 10 fortune pages and their preview images
