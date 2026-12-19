@@ -49,20 +49,6 @@ export const PLACEHOLDER = {
   censer_sand: 0xcdbb95,
   temple_lantern_glow: 0xff7030,
   incense_smoke: 0xd8d4dc,
-  // street
-  road_grey: 0x6e6e6e,
-  sidewalk_grey: 0x8c8c8c,
-  lane_dash_grey: 0xa8a8a8,
-  house_grey_1: 0x707070,
-  house_grey_2: 0x5c5c5c,
-  house_grey_3: 0x666666,
-  house_grey_4: 0x626262,
-  house_grey_5: 0x747474,
-  house_grey_6: 0x585858,
-  cornice_grey: 0x444444,
-  awning_grey: 0x808080,
-  pillar_grey: 0x909090,
-  street_lantern_glow: 0xffa850,
 } as const;
 
 /** The same colour as a CSS string, for drawing on a 2D canvas. */

@@ -18,7 +18,7 @@ import { createCrowd, type CrowdModels, type Model } from './crowd';
 import { createDancers, dancerX } from './dancer';
 import { createLions } from './lions';
 import { css, PALETTE, PLACEHOLDER } from './palette';
-import { box } from './street';
+import { box } from './box';
 
 // Pool sizes: capacity only, with room to spare.
 const POOL_SIZE = 48;

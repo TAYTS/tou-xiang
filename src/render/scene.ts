@@ -30,6 +30,7 @@ import {
   SHADOW_MAP_SIZE,
   SKY_COLOR,
 } from './config';
+import { createDebugOverlay } from './debugOverlay';
 import { createEnding } from './ending';
 import { createFx } from './fx';
 import { PLACEHOLDER } from './palette';
@@ -75,7 +76,14 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
 
-  const street = createStreet();
+  const street = createStreet({
+    chunk: assets.streetChunk,
+    houses: assets.shophouse,
+    lanternRed: assets.lanternRed,
+    lanternYuanbao: assets.lanternYuanbao,
+    stool: assets.stool,
+    table: assets.tableRound,
+  });
   scene.add(street.group);
 
   const actors = createActors(assets);
@@ -96,6 +104,8 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
   const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, chase.camera));
+  const debug = createDebugOverlay(renderer);
+  if (debug) composer.addPass(debug.scenePass);
   composer.addPass(
     new UnrealBloomPass(new Vector2(1, 1), BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD),
   );
@@ -157,7 +167,9 @@ export function createGameScene(canvas: HTMLCanvasElement, assets: Assets): Game
         for (let i = 0; i < temple.sticks.length; i++) temple.sticks[i]!.visible = false;
       }
       temple.updateSmoke(arrived ? endingT : -1);
+      debug?.begin();
       composer.render(dt);
+      debug?.end(dt);
     },
   };
 }
