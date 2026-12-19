@@ -23,6 +23,49 @@ export const ROAD_HALF_WIDTH = 2.4;
 /** Distance from the middle of the road to the shophouses, metres. */
 export const WALL_X = 3.4;
 
+/** Distance of the lantern string from the middle of the road to its anchors on the houses, metres. */
+export const STRING_ANCHOR_X = 2.3;
+export const STRING_ANCHOR_Y = 4.9;
+/** How far the string sags in the middle, metres. */
+export const STRING_SAG = 0.7;
+/** Metres from the start of a piece to each string across the street. */
+export const STRING_AT = [3, 10, 17] as const;
+export const STRING_BALLS = 7;
+/** Brightness of the balls; above 1 they pass the bloom threshold. */
+export const STRING_BALL_GLOW = 2.2;
+export const STRING_BALL_RADIUS = 0.14;
+/** The cord's radius, metres. */
+export const STRING_CORD_RADIUS = 0.012;
+/** Each ball hangs this far under the cord, metres. */
+export const STRING_BALL_DROP = 0.14;
+/** Lowest a string may come over the lanes; the camera is CAMERA_HEIGHT high. */
+export const STRING_MIN_HEIGHT = 3.6;
+
+/** Shophouses are this wide along the street, and four stand in each piece, metres. */
+export const HOUSE_WIDTH = 5;
+export const HOUSES_PER_SIDE = PIECE_LENGTH / HOUSE_WIDTH;
+/** The hook for a lantern, in house space (the house faces -X; turned, x and z change sign). */
+export const HOOK_X = -1.1;
+export const HOOK_Y = 2.36;
+export const HOOK_Z = -2.46;
+/** One hook in this many holds a lantern (red or 元宝), at a fixed interval of houses; the others stay empty. */
+export const LANTERN_EVERY = 3;
+/** Of the hung lanterns, one in this many is a 元宝 cluster. */
+export const YUANBAO_EVERY = 4;
+/** How bright the lanterns glow; above 1 they pass the bloom threshold. */
+export const STREET_LANTERN_GLOW = 1.6;
+
+/** Table and stool corners on the walkway: x of the table's middle, and the stools' distance and angles (degrees from +X). */
+export const KOPI_X = 2.8;
+export const KOPI_STOOL_RADIUS = 0.5;
+export const KOPI_STOOL_ANGLES = [60, 120, 270] as const;
+/** How much each stool is turned about its own axis, degrees. */
+export const KOPI_STOOL_TURNS = [20, -15, 35] as const;
+/** Pieces between one corner and the next: at least this, plus 0 or 1 more (40 m or 60 m). */
+export const KOPI_MIN_GAP_PIECES = 2;
+/** Pieces (and so houses) the layout tables cover before they repeat. */
+export const LAYOUT_PIECES = 256;
+
 export const SKY_COLOR = PALETTE.night_navy;
 export const FOG_NEAR = 16;
 export const FOG_FAR = 62;
@@ -52,6 +95,8 @@ export const CAMERA_MAX_VFOV = 90;
 
 export const MAX_PIXEL_RATIO = 2;
 export const SHADOW_MAP_SIZE = 1024;
+/** Houses this far ahead of the camera and nearer throw shadows: the shadow map covers about 36 m of street. */
+export const SHADOW_REACH = 32;
 export const BLOOM_STRENGTH = 0.6;
 export const BLOOM_RADIUS = 0.4;
 export const BLOOM_THRESHOLD = 0.85;

@@ -40,7 +40,7 @@ import {
 } from './config';
 import { PALETTE, PLACEHOLDER } from './palette';
 import { createSticks } from './sticks';
-import { box } from './street';
+import { box } from './box';
 
 const RED = PLACEHOLDER.temple_red;
 const DARK_RED = PALETTE.deep_red;

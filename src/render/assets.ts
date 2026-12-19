@@ -21,6 +21,14 @@ export interface Assets {
   readonly dancer: GLTF;
   /** The lion pair: two lions side by side. */
   readonly lion: GLTF;
+  /** The 20 m road with its walkways. */
+  readonly streetChunk: GLTF;
+  /** The four shophouse fronts, a to d. */
+  readonly shophouse: readonly [GLTF, GLTF, GLTF, GLTF];
+  readonly lanternRed: GLTF;
+  readonly lanternYuanbao: GLTF;
+  readonly stool: GLTF;
+  readonly tableRound: GLTF;
 }
 
 const ASSETS = `${import.meta.env.BASE_URL}assets/`;
@@ -37,6 +45,12 @@ const DANCER_URL = `${ASSETS}characters/dancer.glb`;
 const LION_URL = `${ASSETS}characters/lion_pair.glb`;
 const STALL_BAOZI_URL = `${ASSETS}props/stall_baozi.glb`;
 const STALL_NOODLE_URL = `${ASSETS}props/stall_noodle.glb`;
+const STREET_CHUNK_URL = `${ASSETS}env/street_chunk.glb`;
+const SHOPHOUSE_URLS = ['a', 'b', 'c', 'd'].map((v) => `${ASSETS}env/shophouse_${v}.glb`);
+const LANTERN_RED_URL = `${ASSETS}props/lantern_red.glb`;
+const LANTERN_YUANBAO_URL = `${ASSETS}props/lantern_yuanbao.glb`;
+const STOOL_URL = `${ASSETS}props/stool.glb`;
+const TABLE_ROUND_URL = `${ASSETS}props/table_round.glb`;
 
 /** Rejects if any file is missing or broken. */
 export async function loadAssets(): Promise<Assets> {
@@ -53,6 +67,12 @@ export async function loadAssets(): Promise<Assets> {
     STALL_NOODLE_URL,
     DANCER_URL,
     LION_URL,
+    STREET_CHUNK_URL,
+    ...SHOPHOUSE_URLS,
+    LANTERN_RED_URL,
+    LANTERN_YUANBAO_URL,
+    STOOL_URL,
+    TABLE_ROUND_URL,
   ];
   const f = await Promise.all(urls.map((url) => loader.loadAsync(url)));
   return {
@@ -67,5 +87,11 @@ export async function loadAssets(): Promise<Assets> {
     stallNoodle: f[14]!,
     dancer: f[15]!,
     lion: f[16]!,
+    streetChunk: f[17]!,
+    shophouse: [f[18]!, f[19]!, f[20]!, f[21]!],
+    lanternRed: f[22]!,
+    lanternYuanbao: f[23]!,
+    stool: f[24]!,
+    tableRound: f[25]!,
   };
 }
