@@ -57,3 +57,7 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] conversation | TX-21 Move the HTML screens to Svelte 5
 
 ## [2026-12-19] conversation | TX-39 Make the game's language consistent: Chinese first, English beneath
+
+## [2026-12-19] conversation | TX-22 Add a share button to the fortune card
+
+## [2026-12-19] conversation | TX-40 Add a dev-only URL flag that jumps straight to the ending
