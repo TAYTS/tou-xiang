@@ -29,7 +29,7 @@ class Character:
     height: float = BASE_HEIGHT
     skin: str = "skin_light"
     hair: str = "hair_black"
-    hair_style: str = "short"  # short, buns, bob, ponytail, topknot, pigtails, none
+    hair_style: str = "short"  # short, buns, bob, ponytail, topknot, bun, pigtails, none
     shirt: str = "lantern_red"
     trim: str = "gold"
     bottoms: str = "cloth_dark"
@@ -175,6 +175,10 @@ def _hair(m, c):
             at = HEAD_CENTRE + Vector((0.16 * sign, 0.03, 0.2))
             m.ellipsoid(at, (0.075, 0.075, 0.07), on, c.hair, 12, 8)
             m.ellipsoid(at - Vector((0.028 * sign, 0, 0.035)), (0.062, 0.062, 0.03), on, c.trim, 12, 6)
+    if c.hair_style == "bun":  # a big round bun high at the back, with a band round its foot
+        at = HEAD_CENTRE + Vector((0, 0.12, 0.2))
+        m.ellipsoid(at, (0.11, 0.1, 0.09), on, c.hair, 14, 9)
+        m.ellipsoid(at - Vector((0, 0.01, 0.065)), (0.098, 0.09, 0.022), on, c.trim, 14, 4)
     if c.hair_style == "topknot":
         at = HEAD_CENTRE + Vector((0, 0.02, 0.235))
         m.ellipsoid(at, (0.078, 0.078, 0.052), on, c.hair, 12, 8)

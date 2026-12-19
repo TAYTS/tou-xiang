@@ -4,7 +4,7 @@
 - Bones: 0
 - Clips: none
 - Materials: palette
-- Size (x, y, z): 1.18 x 1.49 x 1.00 m
+- Size (x, y, z): 1.18 x 1.59 x 1.00 m
 - File size: 51 kB, uncompressed
 - instanced: no
 - Facing: the front (canopy fringe, sign, counter edge) faces -Z, towards the runner; the push handles are at +Z.
