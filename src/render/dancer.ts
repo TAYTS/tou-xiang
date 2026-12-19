@@ -23,6 +23,8 @@ interface Slot {
 
 export interface Dancers {
   readonly group: Group;
+  /** Builds the pool from the model once it has loaded; until then no dancer is drawn. Call once. */
+  attach(model: Model): void;
   /** Shows, places and poses the dancers of `obstacles`; hides the rest. */
   update(obstacles: readonly ObstacleView[], distance: number): void;
 }
@@ -46,33 +48,39 @@ function direction(o: ObstacleView): 1 | -1 {
   return o.toLane! > from ? 1 : -1;
 }
 
-export function createDancers(model: Model): Dancers {
+/** `model` may arrive later, through `attach`. */
+export function createDancers(model?: Model): Dancers {
   const group = new Group();
   const slots: Slot[] = [];
-  for (let i = 0; i < DANCER_POOL; i++) {
-    const root = new Group();
-    root.rotation.y = STREET_FACING_YAW;
-    root.visible = false;
-    const body = clone(model.scene);
-    body.traverse((node) => {
-      const mesh = node as Mesh;
-      if (!mesh.isMesh) return;
-      mesh.castShadow = true;
-      // The bounds of a skinned mesh are those of its bind pose.
-      if ((mesh as { isSkinnedMesh?: boolean }).isSkinnedMesh) mesh.frustumCulled = false;
-    });
-    root.add(body);
-    const mixer = new AnimationMixer(body);
-    const actions = {} as Record<ClipName, AnimationAction>;
-    for (const name of CLIPS) {
-      const action = mixer.clipAction(clipNamed(model, name));
-      action.enabled = name === 'idle';
-      action.play();
-      actions[name] = action;
+
+  function attach(model: Model): void {
+    if (slots.length > 0) return;
+    for (let i = 0; i < DANCER_POOL; i++) {
+      const root = new Group();
+      root.rotation.y = STREET_FACING_YAW;
+      root.visible = false;
+      const body = clone(model.scene);
+      body.traverse((node) => {
+        const mesh = node as Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = true;
+        // The bounds of a skinned mesh are those of its bind pose.
+        if ((mesh as { isSkinnedMesh?: boolean }).isSkinnedMesh) mesh.frustumCulled = false;
+      });
+      root.add(body);
+      const mixer = new AnimationMixer(body);
+      const actions = {} as Record<ClipName, AnimationAction>;
+      for (const name of CLIPS) {
+        const action = mixer.clipAction(clipNamed(model, name));
+        action.enabled = name === 'idle';
+        action.play();
+        actions[name] = action;
+      }
+      slots.push({ root, mixer, actions, current: 'idle' });
+      group.add(root);
     }
-    slots.push({ root, mixer, actions, current: 'idle' });
-    group.add(root);
   }
+  if (model) attach(model);
   const ids = new Int32Array(DANCER_POOL).fill(-1);
   /** The side each slot's dancer slides to, from the last phase in which it was known. */
   const sides = new Int8Array(DANCER_POOL);
@@ -122,7 +130,9 @@ export function createDancers(model: Model): Dancers {
 
   return {
     group,
+    attach,
     update(obstacles, distance) {
+      if (slots.length === 0) return; // the model has not arrived
       frame++;
       const limit = distance + CROWD_DRAW_AHEAD_M;
       for (let i = 0; i < obstacles.length; i++) {

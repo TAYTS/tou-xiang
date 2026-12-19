@@ -80,8 +80,26 @@
 }
 .title .hint {
   margin-top: 15vh;
+  margin-bottom: -8px;
   font-size: 20px;
   animation: blink 1.4s ease-in-out infinite;
+}
+
+/* Under the hint while the models load; the width follows the bytes in main.ts. */
+.title .loadbar {
+  width: min(60vw, 280px);
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(var(--black-rgb) / 0.5);
+}
+.title .loadbar b {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease-out;
 }
 
 .hud {

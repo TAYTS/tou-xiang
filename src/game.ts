@@ -3,11 +3,12 @@
 
 import type { InputAction } from './input';
 import { createLoop } from './loop';
-import { loadAssets, loadTempleAssets } from './render/assets';
+import { loadAssets, loadLateAssets, loadTempleAssets } from './render/assets';
 import { ENDING_S, FALL_DELAY_S, laneX, SHAKE_S, SKIP_GUARD_S } from './render/config';
 import { createGameScene, type GameScene } from './render/scene';
 import { createSim } from './sim/step';
 import { STEP_DT, type FrameState, type Input, type Lane, type Sim } from './sim/types';
+import type { LoadProgress } from './ui/loadProgress';
 import { createUi } from './ui/ui';
 
 // Before the title the models load; if that fails the page offers a reload.
@@ -18,7 +19,7 @@ const newSeed = () => Math.floor(Math.random() * 0x1_0000_0000);
 
 interface Game {
   /** Loads the models, then builds the first street and starts the frames. */
-  start(): void;
+  start(progress: LoadProgress, files: ReadonlyMap<string, Promise<ArrayBuffer>>): void;
   onAction(action: InputAction): void;
   /** Call when the window changes size. */
   resize(): void;
@@ -144,10 +145,10 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
   }
 
   return {
-    start() {
+    start(progress, files) {
       newRun();
       ui.setLoadState('loading');
-      loadAssets()
+      loadAssets(progress, files)
         .then((assets) => {
           gameScene = createGameScene(canvas, assets);
           gameScene.reset();
@@ -155,11 +156,16 @@ export function createGame(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Game
           phase = 'title';
           ui.setLoadState('ready');
           loop.start();
-          // Only the ending needs the temple, so it loads while the title is up.
-          loadTempleAssets().then(
-            (temple) => gameScene?.attachTemple(temple),
-            (error: unknown) => console.error(error),
-          );
+          // The first dancer is some 50 s into a run and the temple is past 90 s, so these load
+          // while the title is up: the dancer and lions first, the temple once they are in.
+          loadLateAssets()
+            .then((late) => gameScene?.attachLate(late))
+            .catch((error: unknown) => console.error(error))
+            .then(() => loadTempleAssets())
+            .then(
+              (temple) => gameScene?.attachTemple(temple),
+              (error: unknown) => console.error(error),
+            );
         })
         .catch((error: unknown) => {
           console.error(error);

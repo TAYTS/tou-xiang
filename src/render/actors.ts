@@ -12,9 +12,13 @@ import { css, PALETTE, PLACEHOLDER } from './palette';
 
 const BUBBLES = 4;
 
-export interface ActorModels extends CrowdModels {
+/** The models of the dancer and the lion pair, which load after the title. */
+export interface LateActorModels {
   readonly dancer: Model;
   readonly lion: Model;
+}
+
+export interface ActorModels extends CrowdModels {
   /** The string of firecrackers, one mesh. */
   readonly firecracker: Model;
 }
@@ -66,15 +70,17 @@ interface Actors {
   handle(events: readonly SimEvent[]): void;
   update(state: FrameState, dt: number): void;
   reset(): void;
+  /** Adds the dancer and the lion pair once their models have loaded; until then they are not drawn. */
+  attach(models: LateActorModels): void;
 }
 
 export function createActors(models: ActorModels): Actors {
   const group = new Group();
   const crowd = createCrowd(models);
   group.add(crowd.group);
-  const dancers = createDancers(models.dancer);
+  const dancers = createDancers();
   group.add(dancers.group);
-  const lions = createLions(models.lion);
+  const lions = createLions();
   group.add(lions.group);
   const firecrackers = createFirecrackers(models.firecracker);
   group.add(firecrackers.group);
@@ -117,6 +123,10 @@ export function createActors(models: ActorModels): Actors {
     },
     reset() {
       lions.reset();
+    },
+    attach(late) {
+      dancers.attach(late.dancer);
+      lions.attach(late.lion);
     },
   };
 }
