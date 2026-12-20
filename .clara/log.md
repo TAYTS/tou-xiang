@@ -63,3 +63,7 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] conversation | TX-40 Add a dev-only URL flag that jumps straight to the ending
 
 ## [2026-12-19] conversation | TX-23 Pre-render the 10 fortune pages and their preview images
+
+## [2026-12-19] meeting | Sprint 2: Put it together retro
+
+## [2026-12-19] meeting | Sprint 3: Playtest and launch planning
