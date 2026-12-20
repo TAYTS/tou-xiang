@@ -54,6 +54,11 @@ In the dev server, the console logs each run's seed and every sim event, and `de
 | `/f/<tier>-<n>`             | A shared fortune's page: the red envelope and a link back to the game. Hidden from search engines    | built by `vite-share-pages.ts` |
 | `/f/<tier>-<n>/preview.png` | Fortune's link preview picture for chat apps (600 x 315)                                             | built by `vite-share-pages.ts` |
 | `/404.html`                 | Not-found page, served for any unknown path                                                          | built by `vite-share-pages.ts` |
+| `/og.png`                   | The game's link preview picture (1200 x 630), named by the `og:image` tag in `index.html`            | `public/og.png`                |
+| `/favicon.ico`              | Tab icon with 16, 32 and 48 px pictures: 头 in gold on the night blue                                | built by `vite-share-pages.ts` |
+| `/apple-touch-icon.png`     | The same icon at 180 px, for phone home screens                                                      | built by `vite-share-pages.ts` |
+| `/robots.txt`               | Allows everything and names the sitemap                                                              | built by `vite-share-pages.ts` |
+| `/sitemap.xml`              | Lists only the site root; the `/f/` pages stay out                                                   | built by `vite-share-pages.ts` |
 
 The ten fortune paths (`src/ui/shareLink.ts`):
 
@@ -79,9 +84,11 @@ npm run build
 npx vite preview          # then open http://localhost:4173/f/3-2/
 ```
 
+`public/og.png` is not built: it is a committed screenshot of the title screen, shared by the `og:image` and `twitter:image` tags of `index.html` (the fortune pages have their own previews). `npm run og-image` overwrites it: it builds the game into `.cache/og-build`, serves that on a free port and screenshots the title at 1200 x 630 in headless Chrome (macOS path, or set `CHROME`). Run it when the title's look changes, then commit the new file.
+
 The fonts that paint the previews are in `src/share-build/fonts/`; when the font test says a character is missing, `make fonts` rebuilds them.
 
-Both `/f/3-2` and `/f/3-2/` work: each page is written as `f/3-2.html` and as `f/3-2/index.html`, so `vite preview` serves either form, and on Vercel `cleanUrls` in `vercel.json` serves `f/3-2.html` at `/f/3-2`. The pages use absolute paths only, so they read the same from both. Links and `og:` tags use the site address from `SITE_URL` (default `https://touxiang.tayts.me`), e.g. `SITE_URL=https://example.com npm run build`.
+Both `/f/3-2` and `/f/3-2/` work: each page is written as `f/3-2.html` and as `f/3-2/index.html`, so `vite preview` serves either form, and on Vercel `cleanUrls` in `vercel.json` serves `f/3-2.html` at `/f/3-2`. The pages use absolute paths only, so they read the same from both. Links, `og:` tags, the canonical link of `index.html`, `robots.txt` and `sitemap.xml` use the site address from `SITE_URL` (default `https://touxiang.tayts.me`), e.g. `SITE_URL=https://example.com npm run build`.
 
 ## Code layout
 

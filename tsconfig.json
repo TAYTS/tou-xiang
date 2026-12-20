@@ -15,5 +15,12 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "vite.config.ts", "vite-compress-models.ts", "vite-share-pages.ts"]
+  "include": [
+    "src",
+    "tests",
+    "vite.config.ts",
+    "vite-compress-models.ts",
+    "vite-share-pages.ts",
+    "scripts"
+  ]
 }

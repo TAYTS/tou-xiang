@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { compressModels } from './vite-compress-models.ts';
-import { sharePages } from './vite-share-pages.ts';
+import { sharePages, siteTags } from './vite-share-pages.ts';
 
 export default defineConfig({
-  plugins: [svelte(), sharePages(), compressModels()],
+  plugins: [svelte(), siteTags(), sharePages(), compressModels()],
   build: {
     // three.js alone is over Vite's default 500 kB warning.
     chunkSizeWarningLimit: 800,

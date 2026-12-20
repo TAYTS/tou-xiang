@@ -20,6 +20,11 @@ test('files are sorted into groups, and the first street leaves out what loads l
       { path: 'f/3-2/index.html', wire: 10_000_000 },
       { path: 'f/3-2/preview.png', wire: 100_000_000 },
       { path: '404.html', wire: 1_000_000_000 },
+      { path: 'og.png', wire: 10_000_000_000 },
+      { path: 'favicon.ico', wire: 100_000_000_000 },
+      { path: 'apple-touch-icon.png', wire: 1_000_000_000_000 },
+      { path: 'robots.txt', wire: 10_000_000_000_000 },
+      { path: 'sitemap.xml', wire: 100_000_000_000_000 },
     ],
     later,
   );
@@ -28,7 +33,7 @@ test('files are sorted into groups, and the first street leaves out what loads l
     models: 110_000,
     audio: 1_000_000,
     'first street': 1 + 110 + 1000 + 10_000,
-    'share pages': 1_110_000_000,
+    'share pages': 111_111_110_000_000,
   });
 });
 
