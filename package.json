@@ -11,6 +11,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.svelte.json",
     "build": "npm run format:check && tsc --noEmit && npm run check && vite build",
     "test": "vitest run",
+    "og-image": "node scripts/og-image.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"

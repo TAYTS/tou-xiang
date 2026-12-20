@@ -12,6 +12,34 @@ function siteUrl(): string {
   return url;
 }
 
+type SiteFiles = typeof import('./src/share-build/siteFiles.ts');
+let siteFiles: Promise<SiteFiles> | undefined;
+
+function loadSiteFiles(root: string): Promise<SiteFiles> {
+  siteFiles ??= runnerImport<SiteFiles>(join(root, 'src/share-build/siteFiles.ts'), {
+    configFile: false,
+    logLevel: 'error',
+  }).then(({ module }) => module);
+  return siteFiles;
+}
+
+/** Writes the site's address into the tags of index.html, for the build and the dev server. */
+export function siteTags(): Plugin {
+  let root = '';
+  return {
+    name: 'site-tags',
+    configResolved(config) {
+      root = config.root;
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      async handler(html) {
+        return (await loadSiteFiles(root)).fillSiteUrl(html, siteUrl());
+      },
+    },
+  };
+}
+
 /**
  * After the bundle is written, adds the page of each shared fortune (/f/3-2), its 600 x 315 link
  * preview and the 404 page to the output folder. Chat apps read the tags of those pages, so there
@@ -45,6 +73,8 @@ export function sharePages(): Plugin {
         ].join('\n');
         const { files } = await module.buildSharePages(outDir, siteUrl(), css);
         console.log(`share pages: ${files.length} files in ${outDir}/f and 404.html`);
+        const site = await (await loadSiteFiles(root)).buildSiteFiles(outDir, siteUrl());
+        console.log(`site files: ${site.join(', ')}`);
       },
     },
   };

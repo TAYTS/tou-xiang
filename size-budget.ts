@@ -16,14 +16,22 @@ export const LIMITS = {
   audio: 2 * MB,
   /** Everything loaded before the title is ready: the page, CSS, code and the first models. */
   'first street': 2.5 * MB,
-  /** The fortune pages and their preview pictures, which only a shared link loads. */
+  /** The fortune pages, the icons, the site's preview picture and the crawlers' files: none of it is on the way to the title. */
   'share pages': 3 * MB,
 } as const;
 
 export type Group = keyof typeof LIMITS;
 
-/** The pages and pictures written by the share-page step: /f/... and the 404 page. */
-const isSharePage = (path: string): boolean => path.startsWith('f/') || path === '404.html';
+/** What only a shared link, a crawler or a tab's icon loads: /f/..., the 404 page and the root files. */
+const SITE_FILES = new Set([
+  '404.html',
+  'og.png',
+  'favicon.ico',
+  'apple-touch-icon.png',
+  'robots.txt',
+  'sitemap.xml',
+]);
+const isSharePage = (path: string): boolean => path.startsWith('f/') || SITE_FILES.has(path);
 
 const AUDIO = new Set(['.mp3', '.ogg', '.opus', '.wav', '.m4a', '.aac', '.flac', '.weba']);
 

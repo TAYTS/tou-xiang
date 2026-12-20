@@ -6,6 +6,7 @@ import { FORTUNES } from '../ui/fortunes';
 import { LABELS, type Text } from '../ui/labels';
 import { PREVIEW_SIZE } from '../ui/shareImage';
 import { fortunePath } from '../ui/shareLink';
+import { ICON_LINKS } from './siteFiles';
 
 type Tier = 0 | 1 | 2 | 3;
 
@@ -126,6 +127,7 @@ export function fortunePage(input: FortunePageInput): string {
     `<meta name="twitter:image" content="${image}" />`,
     `<meta name="twitter:image:alt" content="${alt}" />`,
     `<meta name="theme-color" content="${cssColor(PALETTE.night_navy)}" />`,
+    ...ICON_LINKS,
   ]
     .map((line) => `    ${line}`)
     .join('\n')
@@ -140,6 +142,7 @@ export function notFoundPage(css: string): string {
     `<title>${escapeHtml(`${LABELS.notFound.zh} | 头香 Tou Xiang`)}</title>`,
     `<meta name="robots" content="noindex" />`,
     `<meta name="theme-color" content="${cssColor(PALETTE.night_navy)}" />`,
+    ...ICON_LINKS,
   ]
     .map((line) => `    ${line}`)
     .join('\n')
