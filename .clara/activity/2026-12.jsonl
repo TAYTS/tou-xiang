@@ -198,3 +198,15 @@
 {"v":1,"id":"01MA876YMGNP9NNQHDC6K6PR3N","ts":"2026-12-19T22:36:56Z","actor":"tayts","kind":"approved","ticket":"TX-23","data":{"from":"in_review","to":"done"}}
 {"v":1,"id":"01MA876YMH72QQSVY3VTKW978T","ts":"2026-12-19T22:36:56Z","actor":"system","kind":"moved","ticket":"TX-5","data":{"from":"todo","to":"done","via":"epic"}}
 {"v":1,"id":"01MA877KK8WAVHRESTTGYHAYGM","ts":"2026-12-19T22:37:18Z","actor":"tayts","kind":"updated","ticket":"TX-23","data":{"fields":["body"]}}
+{"v":1,"id":"01MA87B2A3W0JBTV4E2DSDWWJY","ts":"2026-12-19T22:39:11Z","actor":"agent:claude","kind":"sprint_closed","data":{"sprint":"S2","done":["TX-14","TX-15","TX-16","TX-17","TX-18","TX-19","TX-20","TX-21","TX-22","TX-23","TX-34","TX-35","TX-36","TX-37","TX-38","TX-40"],"returned":[],"total_points":41}}
+{"v":1,"id":"01MA87B4V1PBVJYNAEWM1CV7Y2","ts":"2026-12-19T22:39:14Z","actor":"agent:claude","kind":"sprint_started","data":{"sprint":"S3","tickets":["TX-27","TX-28","TX-29","TX-30"],"total_points":10}}
+{"v":1,"id":"01MA87Y0FVWTRZBHGSBXXP02VG","ts":"2026-12-19T22:49:32Z","actor":"agent:claude","kind":"claimed","ticket":"TX-29","data":{"from":"todo","to":"in_progress","assignee":"agent:claude"}}
+{"v":1,"id":"01MA87Z89EYGJSX4G9QB1QPATS","ts":"2026-12-19T22:50:13Z","actor":"agent:claude","kind":"checkpointed","ticket":"TX-29","data":{"handoff":true}}
+{"v":1,"id":"01MAAVXY0TB79EJDM6EY9HRPAB","ts":"2026-12-20T23:17:30Z","actor":"tayts","kind":"updated","ticket":"TX-29","data":{"fields":["body"]}}
+{"v":1,"id":"01MAAVXYPDA2MMTK9YDAYT095B","ts":"2026-12-20T23:17:30Z","actor":"tayts","kind":"updated","ticket":"TX-29","data":{"fields":["body"]}}
+{"v":1,"id":"01MAAVY0DQZNDW3G5W821MVE2H","ts":"2026-12-20T23:17:32Z","actor":"tayts","kind":"updated","ticket":"TX-29","data":{"fields":["body"]}}
+{"v":1,"id":"01MAAVY22HC9CEGKKMPJEP5563","ts":"2026-12-20T23:17:34Z","actor":"tayts","kind":"updated","ticket":"TX-29","data":{"fields":["body"]}}
+{"v":1,"id":"01MAAVY39FRNEV67EEMYY18B5Q","ts":"2026-12-20T23:17:35Z","actor":"tayts","kind":"updated","ticket":"TX-29","data":{"fields":["body"]}}
+{"v":1,"id":"01MAAVY4E8S9H2SGEX6B1PHNY2","ts":"2026-12-20T23:17:36Z","actor":"tayts","kind":"updated","ticket":"TX-29","data":{"fields":["body"]}}
+{"v":1,"id":"01MAAVYCNF98WFV9Q6FFCP4JFS","ts":"2026-12-20T23:17:45Z","actor":"tayts","kind":"moved","ticket":"TX-29","data":{"from":"in_progress","to":"in_review"}}
+{"v":1,"id":"01MAAVYDPV8BZ6ZWDKG48SFTQ5","ts":"2026-12-20T23:17:46Z","actor":"tayts","kind":"approved","ticket":"TX-29","data":{"from":"in_review","to":"done"}}
