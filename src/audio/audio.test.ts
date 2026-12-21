@@ -1005,6 +1005,73 @@ describe('audio', () => {
   });
 });
 
+describe('vibration', () => {
+  const snap: SimEvent = {
+    type: 'stick_snap',
+    sticksLeft: 2,
+    by: 'lion',
+    obstacleId: 7,
+  } as SimEvent;
+  const fall: SimEvent = { type: 'fall', obstacleId: 7 };
+  function ready(unlock = true) {
+    const vibrate = vi.fn(() => true);
+    vi.stubGlobal('navigator', { ...navigator, vibrate });
+    const { audio } = setup('running');
+    if (unlock) audio.unlock();
+    return { audio, vibrate };
+  }
+
+  it('buzzes 40 ms on a hit', () => {
+    const { audio, vibrate } = ready();
+    audio.handle([snap], state([1]));
+    expect(vibrate.mock.calls).toEqual([[40]]);
+  });
+
+  it('buzzes 150 ms on a fall', () => {
+    const { audio, vibrate } = ready();
+    audio.handle([fall], state([1], 'fallen'));
+    expect(vibrate.mock.calls).toEqual([[150]]);
+  });
+
+  it('buzzes once, 150 ms, when the snap and the fall come in one step', () => {
+    const { audio, vibrate } = ready();
+    audio.handle([snap, fall], state([1], 'fallen'));
+    expect(vibrate.mock.calls).toEqual([[150]]);
+  });
+
+  it('is silent while muted', () => {
+    const { audio, vibrate } = ready();
+    audio.setMuted(true);
+    audio.handle([snap, fall], state([1]));
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('is silent before the first unlock', () => {
+    const { audio, vibrate } = ready(false);
+    audio.handle([snap], state([1]));
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('does nothing where there is no vibrate function', () => {
+    vi.stubGlobal('navigator', { ...navigator, vibrate: undefined });
+    const { audio } = setup('running');
+    audio.unlock();
+    expect(() => audio.handle([snap, fall], state([1]))).not.toThrow();
+  });
+
+  it('survives a vibrate that throws', () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      vibrate: () => {
+        throw new Error('refused');
+      },
+    });
+    const { audio } = setup('running');
+    audio.unlock();
+    expect(() => audio.handle([snap], state([1]))).not.toThrow();
+  });
+});
+
 describe('mute', () => {
   // setup() copies the audio object, which freezes `muted`; these need the real one.
   const running = () => {

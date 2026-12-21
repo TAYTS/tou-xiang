@@ -55,6 +55,11 @@ const SHAKE_GAIN = 1;
 const SHAKE_FADE_IN_S = 0.01;
 const SHAKE_FADE_OUT_S = 0.08;
 
+/** A stick snaps (a hit): the phone buzzes this long, milliseconds. */
+const HIT_VIBRATE_MS = 40;
+/** The runner falls: a longer buzz, milliseconds. */
+const FALL_VIBRATE_MS = 150;
+
 /** Effects play once per trigger; the music (below) is a loop. */
 type EffectName = 'firecracker' | 'shout' | 'gong';
 type SoundName = EffectName | 'music' | 'lion' | 'shake';
@@ -534,12 +539,26 @@ export function createAudio(options: AudioOptions): Audio {
     return { source, at };
   }
 
+  /** Buzzes the phone where it can (Android browsers); never while muted or before the first tap. */
+  function vibrate(ms: number): void {
+    if (muted || !unlocked) return;
+    try {
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(ms);
+    } catch {
+      // Refused: the game goes on without it.
+    }
+  }
+
   function handle(events: readonly SimEvent[], state: FrameState): void {
     // A run that has ended (a fall or the temple) drops the crackle still waiting for its blast.
     const { status } = state.player;
     if (status === 'fallen' || status === 'arrived') cancelScheduled();
 
+    let hit = false;
+    let fell = false;
     for (const event of events) {
+      if (event.type === 'stick_snap') hit = true;
+      else if (event.type === 'fall') fell = true;
       if (event.type === 'fuse_lit' && ctx) {
         // The blast comes FIRECRACKER_WARN_S after the fuse is lit. Start early by the time the
         // sound takes to reach the speaker, so it is heard with the flash.
@@ -558,6 +577,9 @@ export function createAudio(options: AudioOptions): Audio {
         }
       }
     }
+    // A fall in the same step as its snap buzzes once, with the fall's length.
+    if (fell) vibrate(FALL_VIBRATE_MS);
+    else if (hit) vibrate(HIT_VIBRATE_MS);
     // The lion drums follow how near the runner is to a lion. After the run's end they stay off.
     if (!runOver) {
       const near = lionInRange(state);
