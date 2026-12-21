@@ -113,12 +113,15 @@ function robotsTxt(siteUrl: string): string {
   return `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
 }
 
-/** Only the game's own page; the fortune pages stay out. */
+/** The game's own page and the credits; the fortune pages stay out. */
 function sitemapXml(siteUrl: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${siteUrl}/</loc>
+  </url>
+  <url>
+    <loc>${siteUrl}/credits/</loc>
   </url>
 </urlset>
 `;

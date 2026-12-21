@@ -50,21 +50,22 @@ In the dev server, the console logs each run's seed and every sim event, and `de
 
 ## Paths
 
-| Path                             | What                                                                                                 | Where it comes from            |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `/`                              | The game                                                                                             | `index.html`, `src/main.ts`    |
-| `/?end`, `/?end=0..3`            | Dev server only: tap start to jump to the ending with that many incense sticks left (`?end` means 3) | `src/devEnding.ts`             |
-| `/f/<tier>-<n>`                  | A shared fortune's page: the red envelope and a link back to the game. Hidden from search engines    | built by `vite-share-pages.ts` |
-| `/f/<tier>-<n>/preview.png`      | Fortune's link preview picture for chat apps (600 x 315)                                             | built by `vite-share-pages.ts` |
-| `/404.html`                      | Not-found page, served for any unknown path                                                          | built by `vite-share-pages.ts` |
-| `/og.png`                        | The game's link preview picture (1200 x 630), named by the `og:image` tag in `index.html`            | `public/og.png`                |
-| `/favicon.ico`                   | Tab icon with 16, 32 and 48 px pictures: 头 in gold on the night blue                                | built by `vite-share-pages.ts` |
-| `/apple-touch-icon.png`          | The same icon at 180 px, for phone home screens                                                      | built by `vite-share-pages.ts` |
-| `/manifest.webmanifest`          | Web app manifest: lets a phone add the game to the home screen and run it full screen                | built by `vite-share-pages.ts` |
-| `/icon-192.png`, `/icon-512.png` | The manifest's icons at 192 and 512 px: the same 头                                                  | built by `vite-share-pages.ts` |
-| `/icon-maskable-512.png`         | The manifest's maskable icon: 头 smaller, inside the centre 80%, for round and rounded masks         | built by `vite-share-pages.ts` |
-| `/robots.txt`                    | Allows everything and names the sitemap                                                              | built by `vite-share-pages.ts` |
-| `/sitemap.xml`                   | Lists only the site root; the `/f/` pages stay out                                                   | built by `vite-share-pages.ts` |
+| Path                             | What                                                                                                                     | Where it comes from            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `/`                              | The game                                                                                                                 | `index.html`, `src/main.ts`    |
+| `/?end`, `/?end=0..3`            | Dev server only: tap start to jump to the ending with that many incense sticks left (`?end` means 3)                     | `src/devEnding.ts`             |
+| `/f/<tier>-<n>`                  | A shared fortune's page: the red envelope and a link back to the game. Hidden from search engines                        | built by `vite-share-pages.ts` |
+| `/f/<tier>-<n>/preview.png`      | Fortune's link preview picture for chat apps (600 x 315)                                                                 | built by `vite-share-pages.ts` |
+| `/404.html`                      | Not-found page, served for any unknown path                                                                              | built by `vite-share-pages.ts` |
+| `/credits/`, `/credits`          | Credits for the game's sounds (鸣谢 / Credits), linked from the result screen; entries from `src/share-build/credits.ts` | built by `vite-share-pages.ts` |
+| `/og.png`                        | The game's link preview picture (1200 x 630), named by the `og:image` tag in `index.html`                                | `public/og.png`                |
+| `/favicon.ico`                   | Tab icon with 16, 32 and 48 px pictures: 头 in gold on the night blue                                                    | built by `vite-share-pages.ts` |
+| `/apple-touch-icon.png`          | The same icon at 180 px, for phone home screens                                                                          | built by `vite-share-pages.ts` |
+| `/manifest.webmanifest`          | Web app manifest: lets a phone add the game to the home screen and run it full screen                                    | built by `vite-share-pages.ts` |
+| `/icon-192.png`, `/icon-512.png` | The manifest's icons at 192 and 512 px: the same 头                                                                      | built by `vite-share-pages.ts` |
+| `/icon-maskable-512.png`         | The manifest's maskable icon: 头 smaller, inside the centre 80%, for round and rounded masks                             | built by `vite-share-pages.ts` |
+| `/robots.txt`                    | Allows everything and names the sitemap                                                                                  | built by `vite-share-pages.ts` |
+| `/sitemap.xml`                   | Lists only the site root; the `/f/` pages stay out                                                                       | built by `vite-share-pages.ts` |
 
 The ten fortune paths (`src/ui/shareLink.ts`):
 

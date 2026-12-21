@@ -1,5 +1,5 @@
 // Writes the share pages and their preview pictures into the output folder: /f/<tier>-<n>/ for
-// each of the ten fortunes, and 404.html. Loaded by the build only; nothing here ships to players.
+// each of the ten fortunes, the credits page and 404.html. Loaded by the build only; nothing here ships to players.
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -8,7 +8,7 @@ import FortuneCard from '../ui/components/FortuneCard.svelte';
 import { FORTUNES } from '../ui/fortunes';
 import { LABELS, type Text } from '../ui/labels';
 import { fortunePath, parseFortunePath } from '../ui/shareLink';
-import { fortunePage, notFoundPage } from './fortunePages';
+import { creditsPage, fortunePage, notFoundPage } from './fortunePages';
 import { previewImage } from './previewImage';
 
 export interface SharePagesResult {
@@ -55,5 +55,10 @@ export async function buildSharePages(
   }
   await write(outDir, '404.html', notFoundPage(css));
   files.push('404.html');
+  // Both forms of the address work: /credits is the .html file, /credits/ the folder's index.
+  const credits = creditsPage(siteUrl, css);
+  await write(outDir, 'credits/index.html', credits);
+  await write(outDir, 'credits.html', credits);
+  files.push('credits/index.html', 'credits.html');
   return { files };
 }

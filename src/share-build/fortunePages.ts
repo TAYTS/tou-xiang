@@ -6,6 +6,7 @@ import { FORTUNES } from '../ui/fortunes';
 import { LABELS, type Text } from '../ui/labels';
 import { PREVIEW_SIZE } from '../ui/shareImage';
 import { fortunePath } from '../ui/shareLink';
+import { CREDIT_FIELDS, CREDITS, EDITED, isLicenceLink, type Credit } from './credits';
 import { ICON_LINKS } from './siteFiles';
 
 type Tier = 0 | 1 | 2 | 3;
@@ -160,5 +161,56 @@ export function notFoundPage(css: string): string {
     .trim();
   const card = `<div class="card"><p class="tier">${pair(LABELS.notFound)}</p></div>`;
   const body = envelope(card, LABELS.play);
+  return shell(`    ${head}`, css, body);
+}
+
+/** A link that leaves the site. */
+const external = (url: string, text: string): string =>
+  `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
+
+function creditEntry(credit: Credit): string {
+  const { what, title, author, licence } = credit;
+  const authorHtml = author.url ? external(author.url, author.name) : escapeHtml(author.name);
+  const licenceHtml = !licence
+    ? ''
+    : isLicenceLink(licence)
+      ? external(licence.url, licence.name)
+      : `${escapeHtml(licence.zh)} / ${escapeHtml(licence.en)}`;
+  const licenceLine = licence
+    ? `\n          <p>${pair(CREDIT_FIELDS.licence)}: ${licenceHtml}</p>`
+    : '';
+  const edited = credit.edited
+    ? `\n          <p class="edited">${escapeHtml(EDITED.zh)} / ${escapeHtml(EDITED.en)}</p>`
+    : '';
+  return `        <li class="credit" data-file="${escapeHtml(credit.file)}">
+          <h2>${pair(what)}</h2>
+          <p class="sound">${external(title.url, title.name)}</p>
+          <p>${pair(CREDIT_FIELDS.author)}: ${authorHtml}</p>${licenceLine}${edited}
+        </li>`;
+}
+
+/** The credits page: one entry per sound, on a red card like the share pages' envelope. */
+export function creditsPage(siteUrl: string, css: string): string {
+  const url = escapeHtml(`${siteUrl}/credits/`);
+  const head = [
+    `<title>${escapeHtml(`${LABELS.credits.zh} · ${LABELS.credits.en} | 头香 Tou Xiang`)}</title>`,
+    `<meta name="description" content="${escapeHtml(`${LABELS.credits.zh} · Sound credits for 头香 Tou Xiang: ${LABELS.tagline.en}.`)}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    `<meta name="theme-color" content="${cssColor(PALETTE.night_navy)}" />`,
+    ...ICON_LINKS,
+  ]
+    .map((line) => `    ${line}`)
+    .join('\n')
+    .trim();
+  const body = `    <main id="ui" class="share-page">
+      <div class="credits-card">
+        <div class="seal"><span>福</span></div>
+        <h1>${pair(LABELS.credits)}</h1>
+        <ul class="credit-list">
+${CREDITS.map(creditEntry).join('\n')}
+        </ul>
+      </div>
+      <a class="play" href="/">${pair(LABELS.play)}</a>
+    </main>`;
   return shell(`    ${head}`, css, body);
 }

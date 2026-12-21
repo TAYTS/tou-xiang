@@ -191,3 +191,102 @@ body {
   outline: 3px solid var(--gold);
   outline-offset: 3px;
 }
+
+/* The credits page: the envelope's red and gold as a card that grows with its entries. */
+.credits-card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 420px);
+  margin-top: 20px;
+  padding: 52px 16px 20px;
+  border: 3px solid var(--gold);
+  border-radius: 24px;
+  background: linear-gradient(var(--lantern-red) 70%, var(--deep-red));
+}
+.credits-card .seal {
+  top: 0;
+  width: 56px;
+  height: 56px;
+}
+.credits-card .seal span {
+  font-size: 32px;
+}
+.credits-card .seal::before {
+  inset: 4px;
+  border-width: 2px;
+}
+#ui .credits-card h1 {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--gold);
+  text-shadow: 3px 3px 0 var(--hair-black);
+}
+#ui .credits-card h1 .en {
+  font-size: 0.45em;
+  font-weight: 600;
+}
+.credit-list {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.credit {
+  padding: 14px 14px 12px;
+  border: 3px solid var(--deep-red);
+  border-radius: 10px;
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  background: var(--wall-cream);
+  color: var(--hair-black);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#ui .credit h2 {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--deep-red);
+}
+#ui .credit h2 .en {
+  font-size: 0.6em;
+  font-weight: 600;
+}
+#ui .credit p {
+  margin-top: 4px;
+}
+#ui .credit .sound {
+  margin-top: 8px;
+  font-weight: 600;
+}
+#ui .credit .zh,
+#ui .credit .en {
+  display: inline;
+  font-size: inherit;
+  opacity: 1;
+}
+#ui .credit h2 .zh,
+#ui .credit h2 .en {
+  display: block;
+}
+#ui .credit .en::before {
+  content: ' ';
+}
+#ui .credit .edited {
+  color: var(--deep-red);
+  font-size: 13px;
+}
+.credit a {
+  color: var(--deep-red);
+  text-decoration: underline;
+}
+.credit a:focus-visible,
+.credits-card + .play:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+#ui .credits-card h1 .en {
+  text-shadow: 2px 2px 0 var(--hair-black);
+}

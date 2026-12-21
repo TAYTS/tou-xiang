@@ -145,3 +145,17 @@ describe('Result share button', () => {
     expect(target.querySelector('.note .zh')?.textContent).toBe('已下载，链接已复制');
   });
 });
+
+describe('Result credits link', () => {
+  it('links 鸣谢 / Credits to /credits/ without starting a run', async () => {
+    const { target, onRetry } = await setup();
+    const link = target.querySelector('a.credits')!;
+    expect(link.getAttribute('href')).toBe('/credits/');
+    expect(link.querySelector('.zh')?.textContent).toBe('鸣谢');
+    expect(link.querySelector('.en')?.textContent).toBe('Credits');
+    link.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1 }));
+    link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(onRetry).not.toHaveBeenCalled();
+    expect(actions).toEqual([]);
+  });
+});

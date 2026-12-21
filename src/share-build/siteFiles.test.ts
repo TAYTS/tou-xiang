@@ -128,9 +128,12 @@ describe('crawler files', () => {
     expect(robots).not.toMatch(/Disallow/);
   });
 
-  it('lists only the site root in the sitemap', async () => {
+  it('lists only the site root and the credits in the sitemap', async () => {
     const sitemap = await readFile(join(out, 'sitemap.xml'), 'utf8');
-    expect([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual([`${SITE}/`]);
+    expect([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual([
+      `${SITE}/`,
+      `${SITE}/credits/`,
+    ]);
   });
 });
 

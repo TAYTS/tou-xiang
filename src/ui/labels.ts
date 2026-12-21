@@ -27,6 +27,8 @@ export const LABELS = {
   play: { zh: '去抢头香', en: 'Play now' },
   notFound: { zh: '找不到这一页', en: 'Page not found' },
   tagline: { zh: '抢头香', en: 'a Chinese New Year runner' },
+  /** The result screen's link to the page that credits the sounds. */
+  credits: { zh: '鸣谢', en: 'Credits' },
 } as const satisfies Record<string, Text>;
 
 /** What a shared fortune says: 我抽到了上签 · I drew Great fortune. One line, both languages. */

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PALETTE } from '../render/palette';
 import { FORTUNES } from '../ui/fortunes';
 import { buildSharePages } from './buildSharePages';
+import { CREDITS } from './credits';
 
 const SITE = 'https://example.test';
 const PATHS = ['0-1', '1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3'];
@@ -128,5 +129,33 @@ describe('share pages', () => {
   it('loads Vercel Web Analytics and Speed Insights on the fortune pages and the 404 page, and nothing else', async () => {
     for (const n of PATHS) expect(scripts(await page(n))).toEqual(ANALYTICS_SCRIPTS);
     expect(scripts(await readFile(join(out, '404.html'), 'utf8'))).toEqual(ANALYTICS_SCRIPTS);
+  });
+});
+
+describe('credits page', () => {
+  const credits = () => readFile(join(out, 'credits', 'index.html'), 'utf8');
+
+  it('is written as credits/index.html and credits.html, with the same HTML', async () => {
+    const flat = await readFile(join(out, 'credits.html'), 'utf8');
+    expect(flat).toBe(await credits());
+  });
+
+  it('is titled 鸣谢 / Credits and links back to the game', async () => {
+    const html = await credits();
+    expect(html).toContain('<title>鸣谢 · Credits | 头香 Tou Xiang</title>');
+    expect(html).toContain('<a class="play" href="/">');
+    expect(html).toContain(`<link rel="canonical" href="${SITE}/credits/" />`);
+  });
+
+  it('lists every sound with its licence link, the CC BY one among them', async () => {
+    const html = await credits();
+    for (const { file } of CREDITS) expect(html).toContain(`class="credit" data-file="${file}"`);
+    expect(html).toContain('href="https://creativecommons.org/licenses/by/4.0/"');
+    expect(html).not.toContain('来源不明');
+    expect(html.match(/已剪辑 \/ edited/g)).toHaveLength(CREDITS.length);
+  });
+
+  it('carries no game code, only the analytics scripts', async () => {
+    expect(scripts(await credits())).toEqual(ANALYTICS_SCRIPTS);
   });
 });

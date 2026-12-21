@@ -4,6 +4,7 @@
 
 import { FORTUNES } from '../ui/fortunes.ts';
 import { drewMessage, LABELS } from '../ui/labels.ts';
+import { CREDIT_FIELDS, CREDITS, EDITED } from './credits.ts';
 
 /** The texts, one string per piece. */
 function texts(): string[] {
@@ -12,6 +13,12 @@ function texts(): string[] {
   for (const { label, blessings } of Object.values(FORTUNES)) {
     for (const { zh, en } of [label, ...blessings]) out.push(zh, en);
     out.push(drewMessage(label));
+  }
+  // The credits page: what each sound is, who made it and the words around it.
+  for (const { zh, en } of [EDITED, ...Object.values(CREDIT_FIELDS)]) out.push(zh, en);
+  for (const { what, title, author, licence } of CREDITS) {
+    out.push(what.zh, what.en, title.name, author.name);
+    if (licence) out.push(...('url' in licence ? [licence.name] : [licence.zh, licence.en]));
   }
   // The seal, the page title and description frame, and the letter-spaced English name.
   out.push('福', '：', ' | Tou Xiang', LABELS.title.en.split('').join(' '));

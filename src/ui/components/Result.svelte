@@ -84,4 +84,14 @@
   <p class="note" role="status">
     {#if note}<Pair text={note} />{/if}
   </p>
+  <a
+    class="credits"
+    href="/credits/"
+    onpointerdown={keep}
+    onpointerup={keep}
+    onpointercancel={keep}
+    onkeydown={keep}
+  >
+    <Pair text={LABELS.credits} />
+  </a>
 </div>
