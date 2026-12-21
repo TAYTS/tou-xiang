@@ -21,6 +21,8 @@
     "vite.config.ts",
     "vite-compress-models.ts",
     "vite-share-pages.ts",
-    "scripts"
+    "scripts",
+    "e2e",
+    "playwright.config.ts"
   ]
 }

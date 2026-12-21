@@ -39,9 +39,12 @@ npm test                                     # all tests, once
 npx vitest run src/sim/fairness.test.ts      # one test file
 npm run build                                # format:check, type-check, build into dist/
 npx vite preview                             # serve the built game
+npm run test:browser                         # build, then smoke-test dist/ in headless Chromium (screenshot in test-results/)
 npm run format                               # rewrite files with Prettier
 npm run format:check                         # check formatting only
 ```
+
+The browser test needs `npx playwright install chromium` once on each machine.
 
 In the dev server, the console logs each run's seed and every sim event, and `debugState()` returns the current `FrameState`.
 
