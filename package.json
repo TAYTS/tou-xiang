@@ -15,7 +15,8 @@
     "og-image": "node scripts/og-image.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "audio": "node tools/audio/build.mjs"
   },
   "dependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
