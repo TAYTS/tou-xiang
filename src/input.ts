@@ -1,6 +1,6 @@
-// Keys and swipes -> 'left' | 'right' | 'tap' (pointer) | 'confirm' (Enter or space).
+// Keys and swipes -> 'left' | 'right' | 'tap' (pointer) | 'confirm' (Enter or space) | 'mute' (M).
 
-export type InputAction = 'left' | 'right' | 'tap' | 'confirm';
+export type InputAction = 'left' | 'right' | 'tap' | 'confirm' | 'mute';
 
 const SWIPE_PX = 24;
 
@@ -51,6 +51,7 @@ export function attachInput(onAction: (action: InputAction) => void): void {
     if (e.key === 'ArrowLeft') action = 'left';
     else if (e.key === 'ArrowRight') action = 'right';
     else if (e.key === 'Enter' || e.key === ' ') action = 'confirm';
+    else if (e.key === 'm' || e.key === 'M') action = 'mute';
     else return;
     e.preventDefault();
     onAction(action);

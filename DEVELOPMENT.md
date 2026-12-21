@@ -40,6 +40,7 @@ npx vitest run src/sim/fairness.test.ts      # one test file
 npm run build                                # format:check, type-check, build into dist/
 npx vite preview                             # serve the built game
 npm run test:browser                         # build, then smoke-test dist/ in headless Chromium (screenshot in test-results/)
+npm run audio                                # rebuild public/assets/audio/*.m4a from tools/audio/sources/ (macOS afconvert; see tools/audio/SOURCES.md)
 npm run format                               # rewrite files with Prettier
 npm run format:check                         # check formatting only
 ```
@@ -111,11 +112,14 @@ src/
 │   ├── chunks.ts    hand-made 20 m street pieces
 │   ├── track.ts     builds a route from a seed
 │   └── __golden__/  recorded routes and runs
+├── audio/           sound (Web Audio, no three.js)
 ├── render/          three.js drawing
 │   ├── config.ts    drawing values and timings
 │   └── palette.ts   colours
 └── ui/              HTML screens over the canvas
 ```
+
+**Audio.** Sound lives in `src/audio/`. It is event-driven: `game.ts` hands it each step's sim events and it plays a sound for the ones it knows (a `blast` plays the firecracker), reading the sim's state and never changing it. The music's file is part of the first load: the page preloads it with the first street's models and the loading bar counts its bytes, so the title waits for it; right after the title is up it is decoded, and the three effects (firecracker, shout, lion) are fetched then, so they never compete with the first street. The first tap unlocks the browser's audio. The mute button (top right) and the M key ramp the master level to 0 and back without stopping anything; the choice is kept for the visit in `sessionStorage` (`touxiang.muted`). If a file fails to load, the game still reaches the title and runs without that sound (the music failing is not the load-failed screen).
 
 ## Rules
 

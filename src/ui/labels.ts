@@ -31,6 +31,15 @@ export const LABELS = {
   credits: { zh: '鸣谢', en: 'Credits' },
 } as const satisfies Record<string, Text>;
 
+/**
+ * The mute button's names, for what a press does. In-game only: kept apart from LABELS so the
+ * share pages' build-only fonts (cut from LABELS) need not hold these characters.
+ */
+export const MUTE_LABELS = {
+  mute: { zh: '静音', en: 'Mute' },
+  unmute: { zh: '开声', en: 'Sound on' },
+} as const satisfies Record<string, Text>;
+
 /** What a shared fortune says: 我抽到了上签 · I drew Great fortune. One line, both languages. */
 export function drewMessage(label: Text): string {
   return `我抽到了${label.zh} · I drew ${label.en}`;

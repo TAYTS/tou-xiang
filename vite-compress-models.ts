@@ -28,6 +28,9 @@ const LOADED_LATER = new Set([
   'env/censer.glb',
 ]);
 
+/** The background music: part of the first load, though it is a sound, not a model. */
+const MUSIC = 'assets/audio/music.m4a';
+
 async function* glbFiles(dir: string): AsyncGenerator<string> {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
@@ -71,6 +74,11 @@ export function compressModels(): Plugin {
           injectTo: 'head',
         });
       }
+      models.push({
+        tag: 'link',
+        attrs: { rel: 'preload', as: 'fetch', crossorigin: '', href: base + MUSIC },
+        injectTo: 'head',
+      });
       models.sort((a, b) => a.attrs!.href!.toString().localeCompare(b.attrs!.href!.toString()));
       // The game's code (three.js and all) is the one dynamic import of the small first script.
       // The first script reads this preloaded copy to count its bytes, then imports it from the cache.
@@ -106,6 +114,7 @@ export function compressModels(): Plugin {
           if (LOADED_LATER.has(file.replace(/^assets\//, ''))) continue;
           sizes[base + file] = (await stat(path)).size;
         }
+        sizes[base + MUSIC] = (await stat(join(outDir, MUSIC))).size;
         const page = join(outDir, 'index.html');
         const html = await readFile(page, 'utf8');
         const json = JSON.stringify({ chunk: chunk?.href, chunkWire: chunk?.wire, sizes });

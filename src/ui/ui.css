@@ -294,6 +294,43 @@
   outline-offset: 2px;
 }
 
+/* A quiet speaker in the top right corner, under the HUD's row. A tap on it stays off the game. */
+.mute {
+  position: absolute;
+  top: calc(56px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wall-cream);
+  opacity: 0.6;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mute svg {
+  width: 24px;
+  height: 24px;
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px var(--black));
+}
+.mute .wave {
+  fill: none;
+}
+.mute:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--gold);
+  outline-offset: -4px;
+}
+
 #ui .retry .en,
 #ui .share .en,
 #ui .note .en {

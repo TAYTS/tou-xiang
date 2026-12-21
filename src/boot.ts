@@ -43,7 +43,11 @@ function takeOverScreens(bridge: UiBridge, fraction: number): void {
   app.replaceChildren();
   mount(App, {
     target: app,
-    props: { view: bridge.view, onRetry: () => bridge.onRetry() },
+    props: {
+      view: bridge.view,
+      onRetry: () => bridge.onRetry(),
+      onToggleMute: () => bridge.onToggleMute(),
+    },
   });
   // The hint blinks; carry its phase over so it does not jump.
   const next = app.querySelector('.hint')?.getAnimations()[0];

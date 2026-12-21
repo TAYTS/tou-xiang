@@ -3,6 +3,7 @@
   import type { UiState } from '../bridge.svelte';
   import { LABELS } from '../labels';
   import Banner from './Banner.svelte';
+  import MuteButton from './MuteButton.svelte';
   import Hud from './Hud.svelte';
   import Pair from './Pair.svelte';
   import Qian from './Qian.svelte';
@@ -12,9 +13,10 @@
   interface Props {
     view: Readonly<UiState>;
     onRetry: () => void;
+    onToggleMute: () => void;
   }
 
-  const { view, onRetry }: Props = $props();
+  const { view, onRetry, onToggleMute }: Props = $props();
 </script>
 
 <div id="ui" class:is-paused={view.paused}>
@@ -30,4 +32,5 @@
   {#if view.phase === 'shake'}<Qian />{/if}
   {#if view.phase === 'result'}<Result {view} {onRetry} />{/if}
   {#if view.paused}<div class="screen paused"><p><Pair text={LABELS.resume} /></p></div>{/if}
+  <MuteButton muted={view.muted} onToggle={onToggleMute} />
 </div>

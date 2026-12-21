@@ -32,11 +32,11 @@ async function main(): Promise<void> {
   // The page preloads the models and the chunk; these reads take the preloaded responses and
   // count their bytes as they come, which the loader's own fetch of a preload does not show.
   const download = async (url: string): Promise<ArrayBuffer> => {
-    const bytes = await readWithProgress(await fetch(url), (loaded) =>
-      progress.update(url, loaded),
-    );
-    progress.finish(url);
-    return bytes;
+    try {
+      return await readWithProgress(await fetch(url), (loaded) => progress.update(url, loaded));
+    } finally {
+      progress.finish(url); // a failed file must not hold the bar back; whoever awaits it handles the error
+    }
   };
   const files = new Map<string, Promise<ArrayBuffer>>();
   for (const url of Object.keys(sizes)) if (url !== chunk) files.set(url, download(url));

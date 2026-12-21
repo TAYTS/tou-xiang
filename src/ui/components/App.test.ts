@@ -10,10 +10,13 @@ afterEach(() => {
   app = null;
 });
 
-function setup(onRetry = () => {}) {
+function setup(onRetry = () => {}, onMute = () => {}) {
   const bridge = createBridge();
   const target = document.createElement('div');
-  app = mount(App, { target, props: { view: bridge.view, onRetry } });
+  app = mount(App, {
+    target,
+    props: { view: bridge.view, onRetry, onToggleMute: onMute },
+  });
   return { write: bridge.write, ui: target };
 }
 
