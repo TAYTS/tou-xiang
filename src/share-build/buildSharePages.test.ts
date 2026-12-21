@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PALETTE } from '../render/palette';
 import { FORTUNES } from '../ui/fortunes';
 import { buildSharePages } from './buildSharePages';
 
@@ -101,7 +102,8 @@ describe('share pages', () => {
       const ctx = createCanvas(img.width, img.height).getContext('2d');
       ctx.drawImage(img, 0, 0);
       const px = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data];
-      const navy = [0x1b, 0x21, 0x40, 255];
+      const c = PALETTE.night_navy;
+      const navy = [(c >> 16) & 255, (c >> 8) & 255, c & 255, 255];
       for (const y of [0, 100, img.height - 1]) {
         expect(px(0, y)).toEqual(navy);
         expect(px(img.width - 1, y)).toEqual(navy);

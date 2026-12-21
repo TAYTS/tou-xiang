@@ -32,11 +32,10 @@ export interface ShareLayout {
   /** The card's text size at full scale: tier label, then blessing. */
   readonly labelSize: number;
   readonly blessingSize: number;
-  /** The heading (and, in the wide layout, the name) sits on the flap, above the seal. */
+  /** The heading sits on the flap, above the seal. */
   readonly headingY: number;
   readonly headingSize: number;
-  /** The name 头香 TOU XIANG: at the foot of the picture, or (wide) on the flap. */
-  readonly nameOnFlap: boolean;
+  /** The name 头香 TOU XIANG at the foot of the picture. */
   readonly nameSize: number;
   /** Space between the card and the bottom border, to keep clear of it. */
   readonly cardBottomGap: number;
@@ -59,7 +58,6 @@ export const PORTRAIT: ShareLayout = {
   blessingSize: 91,
   headingY: 45,
   headingSize: 130,
-  nameOnFlap: false,
   nameSize: 96,
   cardBottomGap: 110,
   ornaments: [44, 70],
@@ -67,29 +65,9 @@ export const PORTRAIT: ShareLayout = {
 };
 
 /**
- * The link preview, laid out on 1200 x 630 and shown at PREVIEW_SIZE (the build scales the
- * context). The name takes the heading's place.
+ * The pixel size of the link-preview PNG, 1.91:1. The build draws the PORTRAIT envelope scaled to the
+ * full height, centred, with the page's night blue on both sides.
  */
-export const LANDSCAPE: ShareLayout = {
-  width: 1200,
-  height: 630,
-  inset: 20,
-  tipY: 172,
-  sealR: 36,
-  flapDrop: 90,
-  cardW: 744,
-  labelSize: 112,
-  blessingSize: 80,
-  headingY: 16,
-  headingSize: 66,
-  nameOnFlap: true,
-  nameSize: 66,
-  cardBottomGap: 30,
-  ornaments: [22, 36],
-  cardTopGap: 28,
-};
-
-/** The pixel size of the link-preview PNG: LANDSCAPE scaled by 1/2, the same 1.91:1 shape. */
 export const PREVIEW_SIZE = { width: 600, height: 315 } as const;
 
 /** The fonts of ui.css; the build passes the one it has registered. */
@@ -102,6 +80,8 @@ type Ctx = CanvasRenderingContext2D;
 interface Style {
   readonly layout: ShareLayout;
   readonly font: string;
+  /** Output pixels per layout pixel; canvas shadows ignore the context's scale, so this sizes them. */
+  readonly unit: number;
 }
 
 function wrap(ctx: Ctx, text: string, maxWidth: number): string[] {
@@ -207,8 +187,8 @@ function envelope(st: Style, ctx: Ctx): void {
   // The flap, with a soft shadow on the body beneath it.
   ctx.save();
   ctx.shadowColor = css(PALETTE.hair_black);
-  ctx.shadowBlur = 30;
-  ctx.shadowOffsetY = 12;
+  ctx.shadowBlur = 30 * st.unit;
+  ctx.shadowOffsetY = 12 * st.unit;
   ctx.fillStyle = css(PALETTE.deep_red);
   flapPath(ctx, st.layout, true);
   ctx.fill();
@@ -239,8 +219,8 @@ function envelope(st: Style, ctx: Ctx): void {
   // The seal: a gold disc on the tip of the flap, with 福 in red.
   ctx.save();
   ctx.shadowColor = css(PALETTE.hair_black);
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 6;
+  ctx.shadowBlur = 16 * st.unit;
+  ctx.shadowOffsetY = 6 * st.unit;
   ctx.fillStyle = css(PALETTE.gold);
   ctx.beginPath();
   ctx.arc(width / 2, tipY, sealR, 0, Math.PI * 2);
@@ -260,26 +240,17 @@ function envelope(st: Style, ctx: Ctx): void {
 
 /** Paints the picture on a context already sized to the layout. */
 function paint(st: Style, ctx: Ctx, input: ShareImageInput): void {
-  const { width, height, inset, tipY, sealR } = st.layout;
+  const { width, tipY, sealR } = st.layout;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   envelope(st, ctx);
 
-  // On the flap, above the seal: the heading, or in the wide layout the name.
-  const flapLine = st.layout.nameOnFlap ? LABELS.title : input.heading;
-  if (flapLine) {
+  // On the flap, above the seal: the heading.
+  if (input.heading) {
     ctx.fillStyle = css(PALETTE.gold);
     ctx.shadowColor = css(PALETTE.hair_black);
-    ctx.shadowOffsetX = ctx.shadowOffsetY = st.layout.nameOnFlap ? 3 : 5;
-    const size = st.layout.nameOnFlap ? st.layout.nameSize : st.layout.headingSize;
-    if (st.layout.nameOnFlap) {
-      inkCentred(st, ctx, flapLine.zh, st.layout.headingY + size);
-      ctx.shadowColor = 'transparent';
-      ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
-      ctx.fillStyle = css(PALETTE.wall_cream);
-      ctx.font = `600 ${Math.round(size * 0.36)}px ${st.font}`;
-      inkCentred(st, ctx, flapLine.en.split('').join(' '), st.layout.headingY + size * 1.5);
-    } else pair(st, ctx, flapLine, st.layout.headingY, size, 800, 800);
+    ctx.shadowOffsetX = ctx.shadowOffsetY = 5 * st.unit;
+    pair(st, ctx, input.heading, st.layout.headingY, st.layout.headingSize, 800, 800);
     ctx.shadowColor = 'transparent';
     ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
   }
@@ -294,9 +265,7 @@ function paint(st: Style, ctx: Ctx, input: ShareImageInput): void {
   const cardW = st.layout.cardW;
   const textW = cardW - 80;
   const top = tipY + sealR + st.layout.cardTopGap;
-  const bottom = st.layout.nameOnFlap
-    ? height - inset - st.layout.cardBottomGap
-    : footerY - st.layout.cardBottomGap;
+  const bottom = footerY - st.layout.cardBottomGap;
   const padTop = 30;
   const padBottom = 45;
   const gap = 36;
@@ -312,15 +281,9 @@ function paint(st: Style, ctx: Ctx, input: ShareImageInput): void {
     }
     return y;
   };
-  // The wide card fills the space and centres its text, with a margin of at least `margin`.
-  const wide = st.layout.nameOnFlap;
-  const margin = 26;
-  const fits = (): boolean =>
-    wide
-      ? content(false, 0) - padTop <= bottom - top - margin * 2
-      : content(false, 0) + padBottom <= bottom - top;
+  const fits = (): boolean => content(false, 0) + padBottom <= bottom - top;
   while (scale > 0.5 && !fits()) scale -= 0.02;
-  const cardH = wide ? bottom - top : Math.round(content(false, 0) + padBottom);
+  const cardH = Math.round(content(false, 0) + padBottom);
   const cardX = (width - cardW) / 2;
   const cardY = Math.round(top + (bottom - top - cardH) / 2);
   ctx.fillStyle = css(PALETTE.wall_cream);
@@ -335,11 +298,7 @@ function paint(st: Style, ctx: Ctx, input: ShareImageInput): void {
   ctx.beginPath();
   ctx.roundRect(cardX - 10, cardY - 10, cardW + 20, cardH + 20, 30);
   ctx.stroke();
-  // The Chinese has empty space above its glyphs and the last English line has descenders, so
-  // the text is nudged up to make the inked margins look even.
-  const lift = Math.round(st.layout.labelSize * scale * 0.08);
-  content(true, wide ? cardY + (cardH - (content(false, 0) - padTop)) / 2 - padTop - lift : cardY);
-  if (st.layout.nameOnFlap) return;
+  content(true, cardY);
 
   // The footer: the game, and where it is when the picture is shared.
   ctx.fillStyle = css(PALETTE.gold);
@@ -365,15 +324,16 @@ function paint(st: Style, ctx: Ctx, input: ShareImageInput): void {
 
 /**
  * Draws the fortune on a context the size of `layout`. The browser and the build share it; the
- * caller sizes the canvas and loads the fonts.
+ * caller sizes the canvas and loads the fonts. `unit` is the scale the caller applied to the context.
  */
 export function drawShareImage(
   ctx: Ctx,
   input: ShareImageInput,
   layout: ShareLayout,
   font: string,
+  unit = 1,
 ): void {
-  paint({ layout, font }, ctx, input);
+  paint({ layout, font, unit }, ctx, input);
 }
 
 /** The fortune as a 1080 x 1350 PNG. It waits for the fonts, so the Chinese renders. */
