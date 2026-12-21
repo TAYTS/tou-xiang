@@ -83,12 +83,12 @@
 .title h1 {
   font-size: clamp(72px, 24vw, 128px);
   letter-spacing: 0.12em;
-  margin-right: -0.12em;
+  padding-left: 0.12em;
   text-shadow: 4px 4px 0 var(--deep-red);
 }
 .title .sub {
   letter-spacing: 0.5em;
-  margin-right: -0.5em;
+  padding-left: 0.5em;
   color: var(--wall-cream);
 }
 .title .hint {
@@ -482,4 +482,136 @@
   background: rgb(var(--black-rgb) / 0.6);
   pointer-events: none;
   white-space: pre;
+}
+
+/* The how-to-play guide on the title: low and central, over the street where the runner stands,
+   below the hint. It takes no input, so a tap anywhere still starts the game. */
+.guide {
+  position: absolute;
+  bottom: calc(6% + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  color: var(--wall-cream);
+  font-size: clamp(16px, 5vw, 24px);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: 0 1px 3px var(--black);
+  pointer-events: none;
+}
+.guide .pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  color: var(--gold);
+  font-size: 1.6em;
+  line-height: 1;
+}
+.guide .swipe {
+  display: block;
+  width: 240px;
+  height: 90px;
+  overflow: visible;
+}
+.guide .outline {
+  overflow: visible;
+  fill: var(--wall-cream);
+}
+.guide .hand {
+  filter: drop-shadow(0 1px 2px var(--black));
+  animation: guide-hand 3s ease-in-out infinite;
+}
+.guide .touch-dot {
+  fill: var(--gold);
+  stroke: none;
+}
+.guide .dash,
+.guide .chevron {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.guide .dash {
+  stroke-dasharray: 2 8;
+}
+.guide .trail.left {
+  animation: guide-left 3s ease-in-out infinite;
+}
+.guide .trail.right {
+  animation: guide-right 3s ease-in-out infinite;
+}
+.guide .key {
+  display: grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  font-size: 0.7em;
+  background: rgb(var(--black-rgb) / 0.4);
+}
+/* Centre -> left (the left trail and arrowhead show), back, then -> right (the right ones). */
+@keyframes guide-hand {
+  0%,
+  8% {
+    translate: 0 0;
+  }
+  28%,
+  38% {
+    translate: -40px 0;
+  }
+  50%,
+  58% {
+    translate: 0 0;
+  }
+  78%,
+  88% {
+    translate: 40px 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes guide-left {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  28%,
+  40% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes guide-right {
+  0%,
+  58% {
+    opacity: 0;
+  }
+  78%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide .hand,
+  .guide .trail {
+    animation: none;
+  }
+  .guide .trail {
+    opacity: 1;
+  }
 }

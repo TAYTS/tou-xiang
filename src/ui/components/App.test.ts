@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBridge } from '../bridge.svelte';
@@ -118,5 +119,71 @@ describe('App', () => {
     expect(ui.querySelector('.paused .zh')?.textContent).toBe('点击继续');
     expect(ui.querySelector('.paused .en')?.textContent).toBe('Tap to resume');
     expect(ui.querySelector('#ui')?.classList.contains('is-paused')).toBe(true);
+  });
+});
+
+describe('title guide', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const pointer = (coarse: boolean) =>
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: coarse && q === '(pointer: coarse)' }));
+
+  it('shows once loading is done, not while loading or after it failed', () => {
+    pointer(true);
+    const { ui, write } = setup();
+    expect(ui.querySelector('.guide')).toBeNull();
+    write.load = 'ready';
+    flushSync();
+    expect(ui.querySelector('.title .guide')).not.toBeNull();
+    write.load = 'failed';
+    flushSync();
+    expect(ui.querySelector('.guide')).toBeNull();
+  });
+
+  it('shows a swipe hand with arrowheads and the swipe line for touch', () => {
+    pointer(true);
+    const { ui, write } = setup();
+    write.load = 'ready';
+    flushSync();
+    const guide = ui.querySelector('.guide')!;
+    expect(guide.querySelector('.hand')).not.toBeNull();
+    expect(guide.querySelectorAll('.chevron')).toHaveLength(2);
+    expect(guide.querySelector('.touch-dot')).not.toBeNull();
+    expect(guide.querySelector('.zh')?.textContent).toBe('左右滑动躲开');
+    expect(guide.querySelector('.en')?.textContent).toBe('Swipe left or right to dodge');
+  });
+
+  it('shows the two keys and the key line without touch', () => {
+    pointer(false);
+    const { ui, write } = setup();
+    write.load = 'ready';
+    flushSync();
+    const guide = ui.querySelector('.guide')!;
+    expect(guide.querySelector('.hand')).toBeNull();
+    expect([...guide.querySelectorAll('.key')].map((k) => k.textContent)).toEqual(['←', '→']);
+    expect(guide.querySelector('.en')?.textContent).toBe('Press ← → to dodge');
+  });
+
+  it('takes no pointer input', () => {
+    pointer(true);
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/ui/ui.css', 'utf8');
+    document.head.append(style);
+    const { ui, write } = setup();
+    document.body.append(ui);
+    write.load = 'ready';
+    flushSync();
+    expect(getComputedStyle(ui.querySelector('.guide')!).pointerEvents).toBe('none');
+    ui.remove();
+    style.remove();
+  });
+
+  it('is gone when the run starts', () => {
+    pointer(true);
+    const { ui, write } = setup();
+    write.load = 'ready';
+    flushSync();
+    write.phase = 'run';
+    flushSync();
+    expect(ui.querySelector('.guide')).toBeNull();
   });
 });

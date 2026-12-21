@@ -40,6 +40,15 @@ export const MUTE_LABELS = {
   unmute: { zh: '开声', en: 'Sound on' },
 } as const satisfies Record<string, Text>;
 
+/**
+ * The how-to-play guide's lines. On the title only: kept apart from LABELS so the share pages'
+ * build-only fonts (cut from LABELS) need not hold these characters.
+ */
+export const GUIDE_LABELS = {
+  swipe: { zh: '左右滑动躲开', en: 'Swipe left or right to dodge' },
+  keys: { zh: '按 ← → 键躲开', en: 'Press ← → to dodge' },
+} as const satisfies Record<string, Text>;
+
 /** What a shared fortune says: 我抽到了上签 · I drew Great fortune. One line, both languages. */
 export function drewMessage(label: Text): string {
   return `我抽到了${label.zh} · I drew ${label.en}`;
