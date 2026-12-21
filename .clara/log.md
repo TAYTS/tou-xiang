@@ -83,3 +83,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-21] conversation | TX-24 Find the sounds
 
 ## [2026-12-21] conversation | TX-25 Add a mute button, remembered for the visit
+
+## [2026-12-21] conversation | TX-46 Play the game's sound on iPhone when silent mode is on
