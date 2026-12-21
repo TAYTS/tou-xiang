@@ -55,6 +55,12 @@ function altOf(tier: Tier, blessing: Text | null): string {
   return `${label.zh} ${label.en}${blessing ? `: ${blessing.zh} ${blessing.en}` : ''}`;
 }
 
+/** Vercel Web Analytics for pages without JavaScript of their own: the queue, then the script, which only exists on Vercel. */
+const ANALYTICS_SNIPPET = `    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>`;
+
 function shell(head: string, css: string, body: string): string {
   return `<!doctype html>
 <html lang="zh-CN">
@@ -62,6 +68,7 @@ function shell(head: string, css: string, body: string): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 ${head}
+${ANALYTICS_SNIPPET}
     <style>${css}</style>
   </head>
   <body>

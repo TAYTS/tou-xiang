@@ -133,6 +133,10 @@ src/
 
 Each value is explained where it is defined. Run `npm test` after changing one: tests check the limits between values and that every street is fair.
 
+## Analytics
+
+Vercel Web Analytics (no cookies): the game calls `inject()` in `src/boot.ts`, in the production build only; the fortune pages and the 404 page carry the plain-HTML snippet from `src/share-build/fortunePages.ts`. `/_vercel/insights/script.js` exists only on Vercel, so `vite preview` answers 404 for it; that is expected.
+
 ## Adding a street piece
 
 1. In `src/sim/chunks.ts`, add `chunk(id, section, [...])` to `CHUNKS[section]`, with a unique id.

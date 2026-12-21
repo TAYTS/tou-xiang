@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FORTUNES } from '../ui/fortunes';
 import { buildSharePages } from './buildSharePages';
@@ -18,6 +19,16 @@ afterAll(() => rm(out, { recursive: true, force: true }));
 const page = (n: string) => readFile(join(out, 'f', n, 'index.html'), 'utf8');
 const meta = (html: string, key: string) =>
   new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`).exec(html)?.[1];
+
+const ANALYTICS_QUEUE =
+  'window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };';
+/** The pages carry no game code: only the analytics queue and its script. */
+const scripts = (html: string): string[] =>
+  [...html.matchAll(/<script\b[^>]*>[^<]*<\/script>/g)].map((m) => m[0].replace(/\s+/g, ' '));
+const ANALYTICS_SCRIPTS = [
+  `<script> ${ANALYTICS_QUEUE} </script>`,
+  '<script defer src="/_vercel/insights/script.js"></script>',
+];
 
 describe('share pages', () => {
   it('writes a page for each of the ten fortunes', async () => {
@@ -69,7 +80,7 @@ describe('share pages', () => {
     expect(win).toContain(FORTUNES[3].blessings[0]!.zh);
     expect(win).toContain("You're first!");
     expect(win).toContain('<a class="play" href="/">');
-    expect(win).not.toContain('<script');
+    expect(scripts(win)).toEqual(ANALYTICS_SCRIPTS);
     expect(await page('0-1')).not.toContain("You're first!");
   });
 
@@ -84,10 +95,32 @@ describe('share pages', () => {
     }
   });
 
+  it('fills both sides of a preview with the night blue and puts the envelope between them', async () => {
+    for (const n of ['3-3', '0-1']) {
+      const img = await loadImage(join(out, 'f', n, 'preview.png'));
+      const ctx = createCanvas(img.width, img.height).getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const px = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data];
+      const navy = [0x1b, 0x21, 0x40, 255];
+      for (const y of [0, 100, img.height - 1]) {
+        expect(px(0, y)).toEqual(navy);
+        expect(px(img.width - 1, y)).toEqual(navy);
+      }
+      // The centre column is the envelope, from the top edge to the bottom.
+      expect(px(img.width / 2, 0)).not.toEqual(navy);
+      expect(px(img.width / 2, img.height - 1)).not.toEqual(navy);
+    }
+  });
+
   it('writes a bilingual 404 page that links to the game', async () => {
     const html = await readFile(join(out, '404.html'), 'utf8');
     expect(html).toContain('找不到这一页');
     expect(html).toContain('Page not found');
     expect(html).toContain('href="/"');
+  });
+
+  it('loads Vercel Web Analytics on the fortune pages and the 404 page, and nothing else', async () => {
+    for (const n of PATHS) expect(scripts(await page(n))).toEqual(ANALYTICS_SCRIPTS);
+    expect(scripts(await readFile(join(out, '404.html'), 'utf8'))).toEqual(ANALYTICS_SCRIPTS);
   });
 });

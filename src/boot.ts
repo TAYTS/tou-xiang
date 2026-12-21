@@ -1,5 +1,6 @@
 // The game proper: everything that needs three.js. main.ts loads this once the page is up.
 
+import { inject } from '@vercel/analytics';
 import { mount } from 'svelte';
 import { createGame } from './game';
 import { attachInput } from './input';
@@ -14,6 +15,9 @@ export function boot(
   /** Hands main.ts the function that gets the bar's fraction from now on. */
   followBar: (onFraction: (fraction: number) => void) => void,
 ): void {
+  // Vercel Web Analytics: no cookies. Only in the production build; the script exists only on Vercel.
+  if (import.meta.env.PROD) inject({ mode: 'production' });
+
   const bridge = createBridge();
   takeOverScreens(bridge, progress.fraction);
   followBar((fraction) => (bridge.write.loadFraction = fraction));
