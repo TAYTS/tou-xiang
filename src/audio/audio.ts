@@ -136,6 +136,24 @@ interface Audio {
   handle(events: readonly SimEvent[], state: FrameState): void;
 }
 
+/** The Audio Session API (Safari 16.4+), which the DOM lib does not type: only what is used. */
+interface AudioSessionLike {
+  type: string;
+}
+
+/**
+ * Makes the page's sound count as media playback, so it plays with the iPhone's silent switch on
+ * (Web Audio is otherwise muted by it). Browsers without the API, or that refuse, are left as they were.
+ */
+function playInSilentMode(): void {
+  try {
+    const session = (navigator as { audioSession?: AudioSessionLike }).audioSession;
+    if (session) session.type = 'playback';
+  } catch {
+    // No such API, or it refused: sound goes on as before.
+  }
+}
+
 function defaultContext(): AudioContext | null {
   const Ctor =
     window.AudioContext ??
@@ -200,6 +218,7 @@ export function createAudio(options: AudioOptions): Audio {
   function context(): AudioContext | null {
     if (ctx) return ctx;
     try {
+      playInSilentMode();
       ctx = createContext();
       if (!ctx) return null;
       master = ctx.createGain();
@@ -279,6 +298,7 @@ export function createAudio(options: AudioOptions): Audio {
   function unlock(): void {
     const c = context();
     if (!c) return;
+    playInSilentMode(); // inside the tap, before the context resumes
     unlocked = true;
     sync();
     startLoopsIfWanted();

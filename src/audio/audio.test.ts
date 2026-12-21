@@ -303,6 +303,52 @@ describe('audio', () => {
     expect(silent()).toBe(1);
   });
 
+  describe('the silent switch (Audio Session API)', () => {
+    it('sets the session type to playback, before the context is made and again on unlock', () => {
+      const session = { type: 'auto' };
+      vi.stubGlobal('navigator', { audioSession: session });
+      const seen: string[] = [];
+      const fake = fakeContext();
+      const audio = createAudio({
+        urls: { firecracker: '', shout: '', music: '', lion: '', shake: '', gong: '' },
+        createContext: () => {
+          seen.push(session.type);
+          return fake.ctx as unknown as AudioContext;
+        },
+        fetchBytes: async () => new ArrayBuffer(4),
+      });
+      audio.unlock();
+      expect(seen).toEqual(['playback']);
+      expect(session.type).toBe('playback');
+      session.type = 'auto'; // something reset it: the next tap sets it again
+      audio.unlock();
+      expect(session.type).toBe('playback');
+    });
+
+    it('unlocks without the API, throwing nothing', () => {
+      vi.stubGlobal('navigator', {});
+      const { audio, ctx } = setup();
+      expect(() => audio.unlock()).not.toThrow();
+      expect(ctx.resume).toHaveBeenCalledTimes(1);
+    });
+
+    it('carries on when setting the type throws', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.stubGlobal('navigator', {
+        audioSession: {
+          set type(_: string) {
+            throw new Error('refused');
+          },
+        },
+      });
+      const { audio, ctx, silent } = setup();
+      expect(() => audio.unlock()).not.toThrow();
+      expect(ctx.resume).toHaveBeenCalledTimes(1);
+      expect(silent()).toBe(1);
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
+
   it('plays nothing before the sound has decoded', async () => {
     const { audio, started } = setup();
     audio.unlock();
