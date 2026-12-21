@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildSiteFiles, fillSiteUrl, ICON_LINKS } from './siteFiles';
 
@@ -71,6 +72,13 @@ describe('index.html tags', async () => {
     expect(meta('og:locale:alternate')).toBe('en_US');
   });
 
+  it('links the manifest and names the app on a phone home screen', () => {
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
+    expect(meta('apple-mobile-web-app-title')).toBe('头香');
+    expect(meta('mobile-web-app-capable')).toBe('yes');
+    expect(meta('apple-mobile-web-app-status-bar-style')).toBe('black-translucent');
+  });
+
   it('links the same icons as the other pages', () => {
     for (const link of ICON_LINKS) expect(html).toContain(link);
     expect(html).not.toContain('href="data:,"');
@@ -123,5 +131,75 @@ describe('crawler files', () => {
   it('lists only the site root in the sitemap', async () => {
     const sitemap = await readFile(join(out, 'sitemap.xml'), 'utf8');
     expect([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual([`${SITE}/`]);
+  });
+});
+
+describe('manifest.webmanifest', async () => {
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const manifest = async () =>
+    JSON.parse(await readFile(join(out, 'manifest.webmanifest'), 'utf8')) as Record<
+      string,
+      unknown
+    > & { icons: { src: string; sizes: string; type: string; purpose: string }[] };
+
+  it('describes a full-screen portrait app starting at the site root', async () => {
+    const m = await manifest();
+    expect(m).toMatchObject({
+      name: '头香 Tou Xiang',
+      short_name: '头香',
+      lang: 'zh-CN',
+      id: '/',
+      start_url: '/',
+      scope: '/',
+      display: 'fullscreen',
+      display_override: ['fullscreen', 'standalone'],
+      orientation: 'portrait',
+    });
+  });
+
+  it('uses the site description and the night blue', async () => {
+    const m = await manifest();
+    const description = /<meta\s+name="description"\s+content="([^"]*)"/.exec(html)?.[1];
+    expect(m.description).toBe(description);
+    expect(html).toContain(`content="${m.theme_color as string}"`);
+    expect(m.background_color).toBe(m.theme_color);
+  });
+
+  it('lists icons that exist at their stated sizes', async () => {
+    const { icons } = await manifest();
+    expect(icons.map((i) => `${i.sizes} ${i.purpose}`)).toEqual([
+      '192x192 any',
+      '512x512 any',
+      '512x512 maskable',
+    ]);
+    for (const icon of icons) {
+      const png = await readFile(join(out, icon.src));
+      expect(icon.type).toBe('image/png');
+      expect(png.subarray(0, 8).toString('hex')).toBe(PNG_SIGNATURE);
+      const size = Number(icon.sizes.split('x')[0]);
+      expect(pngSize(png)).toEqual({ width: size, height: size });
+    }
+  });
+
+  it('keeps the glyph of the maskable icon inside the centre 80%', async () => {
+    const { icons } = await manifest();
+    const maskable = icons.find((i) => i.purpose === 'maskable');
+    const { data, info } = await sharp(await readFile(join(out, maskable?.src ?? '')))
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const background = [data[0], data[1], data[2]];
+    const border = Math.round(info.width * 0.1);
+    let inside = 0;
+    for (let y = 0; y < info.height; y++) {
+      for (let x = 0; x < info.width; x++) {
+        const at = (y * info.width + x) * info.channels;
+        const differs = [0, 1, 2].some((c) => data[at + c] !== background[c]);
+        const outer =
+          x < border || y < border || x >= info.width - border || y >= info.height - border;
+        if (outer) expect(differs, `pixel ${x},${y} is not background`).toBe(false);
+        else if (differs) inside++;
+      }
+    }
+    expect(inside, 'the glyph is missing').toBeGreaterThan(1000);
   });
 });

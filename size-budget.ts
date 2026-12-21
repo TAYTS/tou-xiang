@@ -28,6 +28,10 @@ const SITE_FILES = new Set([
   'og.png',
   'favicon.ico',
   'apple-touch-icon.png',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable-512.png',
+  'manifest.webmanifest',
   'robots.txt',
   'sitemap.xml',
 ]);

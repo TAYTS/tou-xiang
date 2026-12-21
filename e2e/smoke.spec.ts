@@ -51,6 +51,19 @@ test('/f/3-2 shows the fortune page', async ({ page, problems }) => {
   expect(problems.list).toEqual([]);
 });
 
+test('/manifest.webmanifest is served as a manifest with working icons', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel=manifest]').getAttribute('href');
+  const response = await request.get(href ?? '');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('application/manifest+json');
+  const manifest = (await response.json()) as { icons: { src: string }[] };
+  for (const icon of manifest.icons) expect((await request.get(icon.src)).status()).toBe(200);
+});
+
 test.describe('a missing path', () => {
   test.use({ allowStatus: [404] });
 

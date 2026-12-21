@@ -1,4 +1,4 @@
-// The files at the site's root that are made at build time: the icons, robots.txt and sitemap.xml,
+// The files at the site's root that are made at build time: the icons, the manifest, robots.txt and sitemap.xml,
 // and the site address written into index.html. Loaded by the build only.
 
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -25,23 +25,60 @@ export function fillSiteUrl(html: string, siteUrl: string): string {
 const ICON_SIZES = [16, 32, 48] as const;
 const TOUCH_ICON_SIZE = 180;
 const SUPERSAMPLE = 8;
+/** Glyph size of the maskable icon: small enough that a circle mask leaves all of 头 showing. */
+const MASKABLE_GLYPH_SCALE = 0.5;
+
+/** The game's description, as in index.html. */
+const SITE_DESCRIPTION =
+  '抢头香小游戏：除夕夜穿过灯笼老街，第一个把香插进庙里。A Chinese New Year (CNY) game: race down a lantern-lit street to place the first joss stick.';
+
+/** The home-screen icons the manifest lists. */
+const MANIFEST_ICONS = [
+  { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+  { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+  { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+] as const;
+
+/** The web app manifest: lets a phone add the game to the home screen and run it full screen. */
+function webManifest(): string {
+  const night = css(PALETTE.night_navy);
+  return `${JSON.stringify(
+    {
+      name: '头香 Tou Xiang',
+      short_name: '头香',
+      description: SITE_DESCRIPTION,
+      lang: 'zh-CN',
+      id: '/',
+      start_url: '/',
+      scope: '/',
+      display: 'fullscreen',
+      display_override: ['fullscreen', 'standalone'],
+      orientation: 'portrait',
+      background_color: night,
+      theme_color: night,
+      icons: MANIFEST_ICONS,
+    },
+    null,
+    2,
+  )}\n`;
+}
 
 /** 头 in gold on the full night-blue square. Phones and tabs round the corners themselves. */
-async function iconPng(size: number): Promise<Buffer> {
+async function iconPng(size: number, glyphScale = 0.8): Promise<Buffer> {
   // Drawn 8 times larger and scaled down, so the strokes stay smooth at 16 px.
   const big = size * SUPERSAMPLE;
-  const png = drawIcon(big);
+  const png = drawIcon(big, glyphScale);
   return sharp(png).resize(size, size, { kernel: 'lanczos3' }).png().toBuffer();
 }
 
-function drawIcon(size: number): Buffer {
+function drawIcon(size: number, glyphScale: number): Buffer {
   registerShareFonts();
   const canvas = createCanvas(size, size);
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = css(PALETTE.night_navy);
   ctx.fillRect(0, 0, size, size);
   ctx.fillStyle = css(PALETTE.gold);
-  ctx.font = `800 ${size * 0.8}px '${SHARE_FONT_FAMILY}'`;
+  ctx.font = `800 ${size * glyphScale}px '${SHARE_FONT_FAMILY}'`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   // Centre the drawn glyph, not its line box.
@@ -87,13 +124,17 @@ function sitemapXml(siteUrl: string): string {
 `;
 }
 
-/** Writes favicon.ico, apple-touch-icon.png, robots.txt and sitemap.xml; returns their paths. */
+/** Writes the icons, manifest.webmanifest, robots.txt and sitemap.xml; returns their paths. */
 export async function buildSiteFiles(outDir: string, siteUrl: string): Promise<string[]> {
   const files: Record<string, string | Buffer> = {
     'favicon.ico': ico(
       await Promise.all(ICON_SIZES.map(async (size) => ({ size, png: await iconPng(size) }))),
     ),
     'apple-touch-icon.png': await iconPng(TOUCH_ICON_SIZE),
+    'icon-192.png': await iconPng(192),
+    'icon-512.png': await iconPng(512),
+    'icon-maskable-512.png': await iconPng(512, MASKABLE_GLYPH_SCALE),
+    'manifest.webmanifest': webManifest(),
     'robots.txt': robotsTxt(siteUrl),
     'sitemap.xml': sitemapXml(siteUrl),
   };
