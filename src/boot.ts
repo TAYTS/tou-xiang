@@ -1,6 +1,7 @@
 // The game proper: everything that needs three.js. main.ts loads this once the page is up.
 
 import { inject } from '@vercel/analytics';
+import { injectSpeedInsights } from '@vercel/speed-insights';
 import { mount } from 'svelte';
 import { createGame } from './game';
 import { attachInput } from './input';
@@ -17,6 +18,8 @@ export function boot(
 ): void {
   // Vercel Web Analytics: no cookies. Only in the production build; the script exists only on Vercel.
   if (import.meta.env.PROD) inject({ mode: 'production' });
+  // Vercel Speed Insights: Web Vitals, also only in the production build. Its observers are buffered, so starting here still records FCP and LCP.
+  if (import.meta.env.PROD) injectSpeedInsights();
 
   const bridge = createBridge();
   takeOverScreens(bridge, progress.fraction);

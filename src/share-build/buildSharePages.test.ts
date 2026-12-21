@@ -23,12 +23,16 @@ const meta = (html: string, key: string) =>
 
 const ANALYTICS_QUEUE =
   'window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };';
-/** The pages carry no game code: only the analytics queue and its script. */
+const SPEED_INSIGHTS_QUEUE =
+  'window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };';
+/** The pages carry no game code: only the analytics and speed insights queues and their scripts. */
 const scripts = (html: string): string[] =>
   [...html.matchAll(/<script\b[^>]*>[^<]*<\/script>/g)].map((m) => m[0].replace(/\s+/g, ' '));
 const ANALYTICS_SCRIPTS = [
   `<script> ${ANALYTICS_QUEUE} </script>`,
   '<script defer src="/_vercel/insights/script.js"></script>',
+  `<script> ${SPEED_INSIGHTS_QUEUE} </script>`,
+  '<script defer src="/_vercel/speed-insights/script.js"></script>',
 ];
 
 describe('share pages', () => {
@@ -121,7 +125,7 @@ describe('share pages', () => {
     expect(html).toContain('href="/"');
   });
 
-  it('loads Vercel Web Analytics on the fortune pages and the 404 page, and nothing else', async () => {
+  it('loads Vercel Web Analytics and Speed Insights on the fortune pages and the 404 page, and nothing else', async () => {
     for (const n of PATHS) expect(scripts(await page(n))).toEqual(ANALYTICS_SCRIPTS);
     expect(scripts(await readFile(join(out, '404.html'), 'utf8'))).toEqual(ANALYTICS_SCRIPTS);
   });

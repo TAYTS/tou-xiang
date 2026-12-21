@@ -135,7 +135,7 @@ Each value is explained where it is defined. Run `npm test` after changing one: 
 
 ## Analytics
 
-Vercel Web Analytics (no cookies): the game calls `inject()` in `src/boot.ts`, in the production build only; the fortune pages and the 404 page carry the plain-HTML snippet from `src/share-build/fortunePages.ts`. `/_vercel/insights/script.js` exists only on Vercel, so `vite preview` answers 404 for it; that is expected.
+Vercel Web Analytics (no cookies): the game calls `inject()` in `src/boot.ts`, in the production build only; the fortune pages and the 404 page carry the plain-HTML snippet from `src/share-build/fortunePages.ts`. `/_vercel/insights/script.js` exists only on Vercel, so `vite preview` answers 404 for it; that is expected. Vercel Speed Insights (Web Vitals) is set up the same way: `injectSpeedInsights()` next to `inject()` in `src/boot.ts`, its snippet next to the analytics one on those pages, and `/_vercel/speed-insights/script.js` is likewise missing from `vite preview`.
 
 ## Adding a street piece
 

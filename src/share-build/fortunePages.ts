@@ -55,11 +55,15 @@ function altOf(tier: Tier, blessing: Text | null): string {
   return `${label.zh} ${label.en}${blessing ? `: ${blessing.zh} ${blessing.en}` : ''}`;
 }
 
-/** Vercel Web Analytics for pages without JavaScript of their own: the queue, then the script, which only exists on Vercel. */
+/** Vercel Web Analytics and Speed Insights for pages without JavaScript of their own: each a queue, then a script that only exists on Vercel. */
 const ANALYTICS_SNIPPET = `    <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
-    <script defer src="/_vercel/insights/script.js"></script>`;
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script>
+      window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>`;
 
 function shell(head: string, css: string, body: string): string {
   return `<!doctype html>

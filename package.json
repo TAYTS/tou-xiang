@@ -19,6 +19,7 @@
   "dependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "svelte": "^5.61.1",
     "three": "^0.187.0"
   },

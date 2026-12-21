@@ -18,3 +18,16 @@ describe('Vercel Web Analytics', () => {
     expect(html).not.toContain('insights');
   });
 });
+
+describe('Vercel Speed Insights', () => {
+  it('is loaded by the code after the title, not by the first script', async () => {
+    expect(await source('./main.ts')).not.toContain('@vercel/speed-insights');
+    expect(await source('./boot.ts')).toContain("from '@vercel/speed-insights'");
+  });
+
+  it('starts only in the production build', async () => {
+    expect(await source('./boot.ts')).toMatch(
+      /if \(import\.meta\.env\.PROD\) injectSpeedInsights\(/,
+    );
+  });
+});
