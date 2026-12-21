@@ -75,3 +75,11 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-21] conversation | TX-27 Add a browser smoke test
 
 ## [2026-12-21] conversation | TX-30 Add an install manifest and pin Node 26
+
+## [2026-12-21] conversation | TX-44 Play the firecracker, the dancer's shout and the background music in the game, preloaded
+
+## [2026-12-21] conversation | TX-45 Add a credits page for the game's sounds, linked from the result screen
+
+## [2026-12-21] conversation | TX-24 Find the sounds
+
+## [2026-12-21] conversation | TX-25 Add a mute button, remembered for the visit
