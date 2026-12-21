@@ -71,3 +71,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-21] conversation | TX-41 Count visitors with Vercel Web Analytics
 
 ## [2026-12-21] conversation | TX-43 Measure loading speed with Vercel Speed Insights
+
+## [2026-12-21] conversation | TX-27 Add a browser smoke test
