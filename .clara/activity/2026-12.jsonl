@@ -218,3 +218,11 @@
 {"v":1,"id":"01MAB2CW9VYXDRNZN26CM3G4M3","ts":"2026-12-21T01:10:31Z","actor":"agent:claude","kind":"claimed","ticket":"TX-42","data":{"from":"todo","to":"in_progress","assignee":"agent:claude"}}
 {"v":1,"id":"01MAB2D83NT1G7G4QKSWPZYFG8","ts":"2026-12-21T01:10:43Z","actor":"tayts","kind":"updated","ticket":"TX-41","data":{"fields":["body"]}}
 {"v":1,"id":"01MAB2DXD18FY19X8P8JE28FDH","ts":"2026-12-21T01:11:05Z","actor":"tayts","kind":"approved","ticket":"TX-41","data":{"from":"in_review","to":"done"}}
+{"v":1,"id":"01MAB2M9TZSDBDA2YENXSMTRWA","ts":"2026-12-21T01:14:34Z","actor":"tayts","kind":"updated","ticket":"TX-42","data":{"fields":["body"]}}
+{"v":1,"id":"01MAB2MAG7T4XNZQYNA1VHE7D8","ts":"2026-12-21T01:14:35Z","actor":"tayts","kind":"updated","ticket":"TX-42","data":{"fields":["body"]}}
+{"v":1,"id":"01MAB2MD7D9HKSQBYDZTNAN1JM","ts":"2026-12-21T01:14:38Z","actor":"tayts","kind":"updated","ticket":"TX-42","data":{"fields":["body"]}}
+{"v":1,"id":"01MAB2NR7N0RK97DF1JA5Z2PT0","ts":"2026-12-21T01:15:22Z","actor":"tayts","kind":"updated","ticket":"TX-42","data":{"fields":["body"]}}
+{"v":1,"id":"01MAB2NSHTDXJHBVXFVHFQQ1S4","ts":"2026-12-21T01:15:23Z","actor":"tayts","kind":"updated","ticket":"TX-42","data":{"fields":["body"]}}
+{"v":1,"id":"01MAB2S1H2BQB15H7MTHZS4VWD","ts":"2026-12-21T01:17:10Z","actor":"tayts","kind":"updated","ticket":"TX-42","data":{"fields":["body"]}}
+{"v":1,"id":"01MAB2S9ZNFJ54FRTSG6N7HV94","ts":"2026-12-21T01:17:18Z","actor":"tayts","kind":"moved","ticket":"TX-42","data":{"from":"in_progress","to":"in_review"}}
+{"v":1,"id":"01MAB2SBD4D7FPKE0NZAMTVCKQ","ts":"2026-12-21T01:17:20Z","actor":"tayts","kind":"approved","ticket":"TX-42","data":{"from":"in_review","to":"done"}}
