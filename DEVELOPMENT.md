@@ -4,7 +4,7 @@ How to work on the code.
 
 ## Setup
 
-You need Node.js 26 or newer. Recommend [nvm](https://github.com/nvm-sh/nvm), which reads the version from `.nvmrc`:
+You need Node.js 26.x. Recommend [nvm](https://github.com/nvm-sh/nvm), which reads the version from `.nvmrc`:
 
 ```sh
 nvm install   # first time only
