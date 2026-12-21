@@ -67,3 +67,5 @@ What was added to the brain, and when, newest last. Each entry starts
 ## [2026-12-19] meeting | Sprint 2: Put it together retro
 
 ## [2026-12-19] meeting | Sprint 3: Playtest and launch planning
+
+## [2026-12-21] conversation | TX-41 Count visitors with Vercel Web Analytics
