@@ -12,3 +12,7 @@ playwright-report/
 __pycache__/
 *.blend1
 .cache/
+
+# Audio originals whose licence does not allow sharing the file itself; kept locally only.
+tools/audio/sources/shan-shen-bu.mp3
+tools/audio/sources/viacheslavstarostin-chinese-lunar-new-year-465871.mp3

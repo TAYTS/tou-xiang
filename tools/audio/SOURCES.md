@@ -1,6 +1,6 @@
 # Audio sources
 
-Where each sound in `public/assets/audio/` comes from. The originals are kept unchanged in `sources/`, under their Freesound file names, and `npm run audio` cuts the game files from them (the cut settings are in `SOUNDS` in `build.mjs`).
+Where each sound in `public/assets/audio/` comes from. The originals are kept unchanged in `sources/`, under their Freesound file names, and `npm run audio` cuts the game files from them (the cut settings are in `SOUNDS` in `build.mjs`). The shout and music originals are not in the repository, because their licences do not allow sharing the file itself: download them again from the links below into `sources/` before running `npm run audio`.
 
 | Game file         | Used for                      | Source                                                                                                     | Author                                                             | Licence                                                                 | Credit to players                                                                                             |
 | ----------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
