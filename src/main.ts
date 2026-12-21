@@ -1,6 +1,7 @@
 // The small first script: it downloads the game's code and the first street's models, filling the
 // title's bar as they arrive, then starts the game. Imports no three.js, so the title and bar show before that code has loaded.
 
+import { inject } from '@vercel/analytics';
 import { LABELS } from './ui/labels';
 import { createLoadProgress, readWithProgress } from './ui/loadProgress';
 
@@ -16,6 +17,9 @@ function readSizes(): Sizes {
   const text = document.getElementById('boot-sizes')?.textContent;
   return text ? (JSON.parse(text) as Sizes) : {};
 }
+
+// Initialize Vercel Analytics
+inject();
 
 async function main(): Promise<void> {
   const bar = document.querySelector<HTMLElement>('.title .loadbar b');
